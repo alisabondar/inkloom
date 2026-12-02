@@ -16,7 +16,7 @@ test('an idea from the home page asks a signed-out visitor to sign in, then come
 
   await expect(page).toHaveURL(/\/create\?idea=A\+fox\+in\+a\+teacup/);
   await expect(page.getByRole('heading', { name: 'Sign in to start creating' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Sign in', exact: true }).last()).toHaveAttribute('href', '/signin?next=%2Fcreate');
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true }).last()).toHaveAttribute('href', '/signin?next=%2Fcreate%3Fidea%3DA%2Bfox%2Bin%2Ba%2Bteacup');
 });
 
 test('my projects is private: signed-out visitors go to sign in and return afterwards', async ({ page }) => {
