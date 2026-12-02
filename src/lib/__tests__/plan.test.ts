@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { buildProjectPlan, fabricColour, formatMinutes, MEDIUMS, planAsText, scaleMinutes, type Medium } from '@/lib/plan';
+import { buildProjectPlan, fabricColor, formatMinutes, MEDIUMS, planAsText, scaleMinutes, type Medium } from '@/lib/plan';
 import { SIZES } from '@/lib/sizes';
 import type { PaletteColor } from '@/lib/processing';
 
@@ -19,7 +19,7 @@ describe('buildProjectPlan', () => {
     for (const step of plan.steps) expect(step.minutes).toBeGreaterThan(0);
   });
 
-  it('references palette names for colour mediums', () => {
+  it('references palette names for color mediums', () => {
     for (const medium of ['watercolor', 'acrylic', 'paint-by-number', 'embroidery'] as Medium[]) {
       const text = JSON.stringify(buildProjectPlan({ medium, palette, valueSteps: 4, difficulty: 'beginner' }));
       for (const c of palette) expect(text).toContain(c.name);
@@ -104,10 +104,10 @@ describe('embroidery fabric', () => {
     expect(plan.steps.map((s) => s.title)).toContain('Fill DMC 321 Red');
   });
 
-  it('only calls a colour fabric when it covers most of the picture', () => {
-    expect(fabricColour(withBackground)?.name).toBe('DMC 762 Pearl Gray VY LT');
-    expect(fabricColour(palette)?.name).toBe('Yellow ochre');
-    expect(fabricColour(palette.map((c) => ({ ...c, share: 1 / 3 })))).toBeUndefined();
+  it('only calls a color fabric when it covers most of the picture', () => {
+    expect(fabricColor(withBackground)?.name).toBe('DMC 762 Pearl Gray VY LT');
+    expect(fabricColor(palette)?.name).toBe('Yellow ochre');
+    expect(fabricColor(palette.map((c) => ({ ...c, share: 1 / 3 })))).toBeUndefined();
   });
 });
 

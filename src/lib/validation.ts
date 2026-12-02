@@ -136,7 +136,7 @@ export const profileSchema = object({
   email: email(),
   first_name: string({ label: 'First name', max: 60 }),
   username: optional(string({ label: 'Username', pattern: USERNAME, message: 'Use 3–24 letters, numbers, dots or underscores' })),
-  favorite_medium: optional(oneOf(MEDIUM_IDS, 'Favourite medium')),
+  favorite_medium: optional(oneOf(MEDIUM_IDS, 'Favorite medium')),
 });
 
 export const startGenerationSchema = object({

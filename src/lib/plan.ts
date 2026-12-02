@@ -28,7 +28,7 @@ export const MEDIUMS: { id: Medium; label: string; outputs: string[]; descriptio
     id: 'embroidery',
     label: 'Embroidery',
     outputs: ['line-art', 'palette'],
-    description: 'Hoop-ready outline with thread colours matched to the palette.',
+    description: 'Hoop-ready outline with thread colors matched to the palette.',
   },
   {
     id: 'tattoo',
@@ -73,10 +73,10 @@ export function scaleMinutes(base: number, scale: StepScale, sizeRatio: number):
 }
 
 /**
- * The colour that is really the background fabric: the largest one, when it covers most of the
+ * The color that is really the background fabric: the largest one, when it covers most of the
  * picture. Embroidery leaves it unstitched, so it's bought as fabric, not thread.
  */
-export function fabricColour(palette: PaletteColor[]): PaletteColor | undefined {
+export function fabricColor(palette: PaletteColor[]): PaletteColor | undefined {
   const largest = palette.reduce<PaletteColor | undefined>((best, c) => (!best || c.share > best.share ? c : best), undefined);
   return largest && largest.share >= FABRIC_SHARE ? largest : undefined;
 }
@@ -105,9 +105,9 @@ export function buildProjectPlan(input: {
   const byLightness = [...palette].sort((a, b) => lightness(b) - lightness(a));
   const names = byShare.map((c) => c.name);
   const uniqueNames = [...new Set(names)];
-  const paletteText = uniqueNames.length ? list(uniqueNames) : 'your chosen colours';
-  const lightest = byLightness[0]?.name ?? 'the lightest colour';
-  const darkest = byLightness[byLightness.length - 1]?.name ?? 'the darkest colour';
+  const paletteText = uniqueNames.length ? list(uniqueNames) : 'your chosen colors';
+  const lightest = byLightness[0]?.name ?? 'the lightest color';
+  const darkest = byLightness[byLightness.length - 1]?.name ?? 'the darkest color';
   const { reference } = SIZES[medium];
   const sizeRatio = (input.size ?? reference) / reference;
   const m = (base: number, scale: StepScale = 'fixed') => Math.max(5, Math.round(scaleMinutes(base, scale, sizeRatio) * factor));
@@ -158,7 +158,7 @@ export function buildProjectPlan(input: {
       ];
       break;
     case 'embroidery': {
-      const fabric = fabricColour(palette);
+      const fabric = fabricColor(palette);
       const threads = byShare.filter((c) => c !== fabric);
       const threadNames = [...new Set(threads.map((c) => c.name))];
       // Outline in the darkest thread, never the fabric.

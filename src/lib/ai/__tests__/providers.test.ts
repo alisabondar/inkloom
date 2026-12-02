@@ -39,7 +39,7 @@ describe('concept prompt', () => {
   it('includes the idea, medium style, a variation hint, and the no-text rule', () => {
     const prompt = buildConceptPrompt({ idea: ' a fox in a teacup ', medium: 'watercolor', variation: 1 });
     expect(prompt).toContain('a fox in a teacup.');
-    expect(prompt).toContain('watercolour');
+    expect(prompt).toContain('watercolor');
     expect(prompt).toContain(VARIATION_HINTS[1]);
     expect(prompt).toMatch(/Do not include any words/);
   });

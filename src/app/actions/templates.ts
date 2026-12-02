@@ -7,7 +7,7 @@ import { requireUser } from '@/lib/supabase/server';
 import { saveTemplateSchema, templateIdSchema, visibilitySchema, workspaceSettingsSchema, type ActionState } from '@/lib/validation';
 import type { GenerationRow, WorkspaceLayer, WorkspaceSettings } from '@/lib/db/types';
 
-const LAYERS: WorkspaceLayer[] = ['lines', 'values', 'numbers', 'grid', 'colour'];
+const LAYERS: WorkspaceLayer[] = ['lines', 'values', 'numbers', 'grid', 'color'];
 
 export async function saveTemplateAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = saveTemplateSchema(formData);

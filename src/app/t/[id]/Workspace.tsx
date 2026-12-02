@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Chip, CopyButton, HandNote, LayerCard, PaintTin, Paper, SnapSlider, Stepper, Tape, type SnapStop } from '@/components/studio';
 import { lineArt, settingsForDifficulty, SKETCH_WEIGHT, type Difficulty, type RasterImage } from '@/lib/processing';
-import { buildProjectPlan, fabricColour, formatMinutes, MEDIUMS, planAsText } from '@/lib/plan';
+import { buildProjectPlan, fabricColor, formatMinutes, MEDIUMS, planAsText } from '@/lib/plan';
 import { formatSize, SIZES } from '@/lib/sizes';
 import { copyText, shoppingListText, shoppingPalette, type ShoppingColor } from '@/lib/shopping';
 import type { TemplateCard } from '@/lib/db/queries';
@@ -53,9 +53,9 @@ const LAYER_ORDER: { id: WorkspaceLayer; label: string }[] = [
   { id: 'lines', label: 'Line art' },
   { id: 'values', label: 'Values' },
   { id: 'grid', label: 'Grid' },
-  { id: 'colour', label: 'Colour ref' },
+  { id: 'color', label: 'Color ref' },
 ];
-const DEFAULT_LAYERS: Record<WorkspaceLayer, boolean> = { lines: true, values: false, numbers: false, grid: false, colour: false };
+const DEFAULT_LAYERS: Record<WorkspaceLayer, boolean> = { lines: true, values: false, numbers: false, grid: false, color: false };
 
 export interface Settings extends ProcessParams {
   gridSize: number;
@@ -74,8 +74,14 @@ export function initialSettings(template: Pick<TemplateCard, 'settings' | 'diffi
     paletteSize: saved.paletteSize ?? preset.paletteSize,
     gridSize: saved.gridSize ?? 0,
     size: saved.size ?? SIZES[template.medium ?? 'acrylic'].reference,
-    layers: { ...DEFAULT_LAYERS, ...(saved.layers ?? {}) },
+    layers: legacyLayers({ ...DEFAULT_LAYERS, ...(saved.layers ?? {}) }),
   };
+}
+
+/** Templates saved before the rename stored the color layer as `colour`. */
+function legacyLayers(layers: Record<string, boolean>): Record<WorkspaceLayer, boolean> {
+  const { colour, ...rest } = layers;
+  return { ...rest, color: rest.color || Boolean(colour) } as Record<WorkspaceLayer, boolean>;
 }
 
 function rasterToCanvas(img: RasterImage): HTMLCanvasElement {
@@ -115,9 +121,9 @@ function slugify(title: string) {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'inkloom';
 }
 
-interface Layers { colour: string; lines: string; values: string; numbers: string; width: number; height: number }
+interface Layers { color: string; lines: string; values: string; numbers: string; width: number; height: number }
 
-/** Paints the visible layers in sheet order: paper, colour, values, regions, lines, grid. */
+/** Paints the visible layers in sheet order: paper, color, values, regions, lines, grid. */
 async function composite(layers: Layers, visible: Record<WorkspaceLayer, boolean>, gridSize: number): Promise<string> {
   const { width, height } = layers;
   const canvas = document.createElement('canvas');
@@ -127,14 +133,14 @@ async function composite(layers: Layers, visible: Record<WorkspaceLayer, boolean
   if (!ctx) return '';
   ctx.fillStyle = '#fffdf8';
   ctx.fillRect(0, 0, width, height);
-  const order: (keyof Layers & WorkspaceLayer)[] = ['colour', 'values', 'lines'];
+  const order: (keyof Layers & WorkspaceLayer)[] = ['color', 'values', 'lines'];
   for (const id of order) {
     if (!visible[id]) continue;
     const img = new Image();
     img.src = layers[id];
     await img.decode().catch(() => undefined);
-    ctx.globalCompositeOperation = id === 'colour' ? 'source-over' : 'multiply';
-    ctx.globalAlpha = id === 'values' && visible.colour ? 0.6 : 1;
+    ctx.globalCompositeOperation = id === 'color' ? 'source-over' : 'multiply';
+    ctx.globalAlpha = id === 'values' && visible.color ? 0.6 : 1;
     ctx.drawImage(img, 0, 0, width, height);
   }
   ctx.globalAlpha = 1;
@@ -195,7 +201,7 @@ function useProcessor() {
   }, []);
 }
 
-/** A palette colour's name, linked to a shop search when there is one. */
+/** A palette color's name, linked to a shop search when there is one. */
 function ShopLink({ url, label, children }: { url?: string; label: string; children: ReactNode }) {
   if (!url) return <>{children}</>;
   return (
@@ -214,7 +220,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const [source, setSource] = useState<{ raster: RasterImage; url: string } | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const loadError = template.conceptUrl ? imageError : 'This template has no concept image.';
-  const [result, setResult] = useState<(ProcessResult & { urls: Omit<Layers, 'colour' | 'width' | 'height'> }) | null>(null);
+  const [result, setResult] = useState<(ProcessResult & { urls: Omit<Layers, 'color' | 'width' | 'height'> }) | null>(null);
   // Which settings the shown result was drawn with; the sheet is busy until it matches the current ones.
   const [drawnKey, setDrawnKey] = useState<string | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
@@ -226,10 +232,10 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const dirty = useRef(false);
 
   const mediumLabel = MEDIUMS.find((m) => m.id === template.medium)?.label ?? template.medium;
-  // Pencil and tattoo stencils use a single tool, so a colour palette doesn't apply.
+  // Pencil and tattoo stencils use a single tool, so a color palette doesn't apply.
   const usesPaints = !SINGLE_TOOL_MEDIUMS.includes(template.medium);
   // Embroidery is stitched in thread, so its palette is threads, not paints.
-  const colourWord = template.medium === 'embroidery' ? 'Threads' : 'Paints';
+  const colorWord = template.medium === 'embroidery' ? 'Threads' : 'Paints';
   const slug = slugify(template.title);
 
   useEffect(() => {
@@ -296,10 +302,10 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
     update(settingsForDifficulty(d));
   };
 
-  // Thread numbers for embroidery, pigment codes for paints, and a shop link for each colour.
+  // Thread numbers for embroidery, pigment codes for paints, and a shop link for each color.
   const palette = useMemo(() => shoppingPalette(template.medium, result?.palette ?? []), [template.medium, result]);
-  // Embroidery leaves the background unstitched: that colour is the fabric, not a thread to buy.
-  const fabric = template.medium === 'embroidery' ? fabricColour(palette) : undefined;
+  // Embroidery leaves the background unstitched: that color is the fabric, not a thread to buy.
+  const fabric = template.medium === 'embroidery' ? fabricColor(palette) : undefined;
 
   // Live line-art previews of this template for each preset card.
   const presetThumbs = useMemo(() => {
@@ -322,7 +328,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   );
 
   const layerData: Layers | null = source && result
-    ? { colour: source.url, ...result.urls, width: source.raster.width, height: source.raster.height }
+    ? { color: source.url, ...result.urls, width: source.raster.width, height: source.raster.height }
     : null;
 
   // Keep a flattened copy ready for the print pack.
@@ -354,10 +360,10 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
     lines: result?.urls.lines,
     values: result?.urls.values,
     numbers: result?.urls.numbers,
-    colour: source?.url,
+    color: source?.url,
   };
   // Washi tape holding the sheet is tinted with the template's own palette.
-  // Single-tool mediums don't show a palette, so their tape keeps the studio colours.
+  // Single-tool mediums don't show a palette, so their tape keeps the studio colors.
   const tapeColors = [...(usesPaints ? palette.map((p) => p.hex) : []), '#e7b45c', '#7fb9a8', '#d97b4a', '#9db7c9'].slice(0, 4);
   const aspect = source ? `${source.raster.width} / ${source.raster.height}` : '4 / 3';
   const grid = settings.layers.grid && settings.gridSize > 0 ? settings.gridSize : 0;
@@ -391,10 +397,10 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
               />
             ))}
           </div>
-          {usesPaints && <h2 className={styles.lbl}>{colourWord}</h2>}
+          {usesPaints && <h2 className={styles.lbl}>{colorWord}</h2>}
           {!usesPaints ? null : palette.length ? (
             <>
-              <PaintTin colors={palette} label={`${palette.length - (fabric ? 1 : 0)} ${colourWord.toLowerCase()}${fabric ? ' + fabric' : ''} · matched`} />
+              <PaintTin colors={palette} label={`${palette.length - (fabric ? 1 : 0)} ${colorWord.toLowerCase()}${fabric ? ' + fabric' : ''} · matched`} />
               <ul className={styles.shares}>
                 {palette.map((c) => (
                   <li key={c.hex + c.name}>
@@ -437,8 +443,8 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
                 <Tape className={styles.tapeBR} angle={-36} size="sm" color={tapeColors[3]} />
                 <div className={styles.stack} style={{ aspectRatio: aspect }} role="img" aria-label={`${template.title}: ${LAYER_ORDER.filter((l) => settings.layers[l.id]).map((l) => l.label).join(', ') || 'no layers'} visible`}>
                   {/* eslint-disable @next/next/no-img-element */}
-                  {source && settings.layers.colour && <img src={source.url} alt="" className={styles.layerImg} />}
-                  {result && settings.layers.values && <img src={result.urls.values} alt="" className={`${styles.layerImg} ${styles.multiply}`} style={{ opacity: settings.layers.colour ? 0.6 : 1 }} />}
+                  {source && settings.layers.color && <img src={source.url} alt="" className={styles.layerImg} />}
+                  {result && settings.layers.values && <img src={result.urls.values} alt="" className={`${styles.layerImg} ${styles.multiply}`} style={{ opacity: settings.layers.color ? 0.6 : 1 }} />}
                   {result && settings.layers.lines && <img src={result.urls.lines} alt="" className={`${styles.layerImg} ${styles.multiply}`} />}
                   {/* eslint-enable @next/next/no-img-element */}
                   {grid > 0 && <div className={styles.gridOverlay} data-testid="grid-overlay" style={{ backgroundSize: `${100 / grid}% ${100 / grid}%` }} />}
@@ -483,14 +489,14 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
               aria-controls="ws-fine-tune"
               onClick={() => setFineTune((open) => !open)}
             >
-              <span>Fine-tune <small className={styles.fineHint}>detail, shading{usesPaints ? `, ${colourWord.toLowerCase()}` : ''}, grid</small></span>
+              <span>Fine-tune <small className={styles.fineHint}>detail, shading{usesPaints ? `, ${colorWord.toLowerCase()}` : ''}, grid</small></span>
               <span aria-hidden="true">{fineTune ? '▴' : '▾'}</span>
             </button>
             {fineTune && (
               <div id="ws-fine-tune" className={styles.fine}>
                 <SnapSlider id="ws-detail" label="Line detail" stops={DETAIL_STOPS} value={settings.detail} onChange={(v) => update({ detail: v })} />
                 <Stepper label="Shading" options={VALUE_OPTIONS} value={settings.valueSteps} format={(v) => `${v} tones`} onChange={(v) => update({ valueSteps: v })} />
-                {usesPaints && <Stepper label={colourWord} options={PALETTE_OPTIONS} value={settings.paletteSize} format={(v) => `up to ${v}`} onChange={(v) => update({ paletteSize: v })} />}
+                {usesPaints && <Stepper label={colorWord} options={PALETTE_OPTIONS} value={settings.paletteSize} format={(v) => `up to ${v}`} onChange={(v) => update({ paletteSize: v })} />}
                 <Stepper label="Grid" options={GRID_OPTIONS} value={settings.gridSize} format={(v) => (v ? `${v}×${v}` : 'Off')} onChange={(v) => update({ gridSize: v, layers: { ...settings.layers, grid: v > 0 } })} />
               </div>
             )}
@@ -603,7 +609,7 @@ function PrintPack(props: {
             <tr>
               <th scope="col">#</th>
               <th scope="col"><span className={styles.srOnly}>Swatch</span></th>
-              <th scope="col">{threads ? 'DMC' : 'Colour'}</th>
+              <th scope="col">{threads ? 'DMC' : 'Color'}</th>
               <th scope="col">{threads ? 'Name' : 'Pigment'}</th>
               <th scope="col" className={styles.num}>Share</th>
             </tr>

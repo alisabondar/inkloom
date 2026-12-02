@@ -50,7 +50,7 @@ export interface WorkspaceSettings {
   layers?: Partial<Record<WorkspaceLayer, boolean>>;
 }
 
-export type WorkspaceLayer = 'lines' | 'values' | 'numbers' | 'grid' | 'colour';
+export type WorkspaceLayer = 'lines' | 'values' | 'numbers' | 'grid' | 'color';
 
 export interface TemplateRow {
   id: string;

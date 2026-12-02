@@ -11,13 +11,13 @@ const color = (rgb: [number, number, number], name: string): PaletteColor => ({
 });
 
 describe('nearestDmc', () => {
-  it('matches exact chart colours to their number', () => {
+  it('matches exact chart colors to their number', () => {
     expect(nearestDmc([0, 0, 0]).code).toBe('310');
     expect(nearestDmc([199, 43, 59]).code).toBe('321');
     expect(nearestDmc([255, 255, 255]).code).toBe('B5200');
   });
 
-  it('finds a close thread for an off-chart colour', () => {
+  it('finds a close thread for an off-chart color', () => {
     expect(nearestDmc([40, 60, 120]).name).toMatch(/blue/i);
   });
 });
@@ -25,7 +25,7 @@ describe('nearestDmc', () => {
 describe('shoppingPalette', () => {
   const palette = [color([40, 50, 160], 'Ultramarine'), color([60, 66, 78], "Payne's grey")];
 
-  it('names embroidery colours after DMC threads with a floss search link', () => {
+  it('names embroidery colors after DMC threads with a floss search link', () => {
     const [first] = shoppingPalette('embroidery', palette);
     expect(first.code).toMatch(/^DMC \S+$/);
     expect(first.name.startsWith(first.code!)).toBe(true);
@@ -46,7 +46,7 @@ describe('shoppingPalette', () => {
     expect(shoppingPalette('pencil', palette)).toEqual(palette);
   });
 
-  it('merges colours that match the same thread or paint, adding up their shares', () => {
+  it('merges colors that match the same thread or paint, adding up their shares', () => {
     const blues = [color([150, 195, 230], 'Sky blue'), color([148, 192, 228], 'Sky blue')];
     const paints = shoppingPalette('acrylic', blues);
     expect(paints).toHaveLength(1);

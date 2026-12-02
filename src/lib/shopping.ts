@@ -14,8 +14,8 @@ const MICHAELS_SEARCH = 'https://www.michaels.com/search?q=';
 const shopLink = (query: string) => MICHAELS_SEARCH + encodeURIComponent(query);
 
 /**
- * DMC six-strand embroidery floss, with the screen colours commonly published for each number.
- * Screen colours are approximate, so a match is "the closest DMC", not an exact dye match.
+ * DMC six-strand embroidery floss, with the screen colors commonly published for each number.
+ * Screen colors are approximate, so a match is "the closest DMC", not an exact dye match.
  */
 const DMC: [code: string, name: string, rgb: Rgb][] = [
   ['B5200', 'Snow White', [255, 255, 255]], ['Blanc', 'White', [252, 251, 248]], ['Ecru', 'Ecru', [240, 234, 218]],
@@ -136,8 +136,8 @@ const DMC: [code: string, name: string, rgb: Rgb][] = [
 ];
 
 /**
- * Colour Index pigment codes for the paint names Inkloom uses (see processing/colorNames.ts).
- * The code is printed on every tube, so it finds the same colour across brands. Hues that are
+ * Color Index pigment codes for the paint names Inkloom uses (see processing/colorNames.ts).
+ * The code is printed on every tube, so it finds the same color across brands. Hues that are
  * usually sold as convenience mixes (Payne's grey, sap green, Naples yellow…) have no single code.
  */
 const PIGMENTS: Record<string, string> = {
@@ -167,7 +167,7 @@ const PIGMENTS: Record<string, string> = {
 
 const DMC_LAB = DMC.map(([, , rgb]) => toLab(rgb));
 
-/** Closest DMC floss to a colour (CIE76 distance in Lab). */
+/** Closest DMC floss to a color (CIE76 distance in Lab). */
 export function nearestDmc(rgb: Rgb): { code: string; name: string } {
   const [l, a, b] = toLab(rgb);
   let best = 0;
@@ -184,7 +184,7 @@ export function nearestDmc(rgb: Rgb): { code: string; name: string } {
   return { code, name };
 }
 
-/** What to copy for one colour: the thread number, or the paint name with its pigment code. */
+/** What to copy for one color: the thread number, or the paint name with its pigment code. */
 export function copyText(c: ShoppingColor): string {
   if (c.code?.startsWith('DMC ')) return c.name;
   return c.code ? `${c.name} (${c.code})` : c.name;
@@ -207,8 +207,8 @@ const PAINT_WORD: Partial<Record<Medium, string>> = {
 };
 
 /**
- * Colours that match the same thread or paint become one entry, so nothing is bought twice. The
- * entry keeps the swatch of its largest colour and adds up the shares.
+ * Colors that match the same thread or paint become one entry, so nothing is bought twice. The
+ * entry keeps the swatch of its largest color and adds up the shares.
  */
 function mergeByName(colors: ShoppingColor[]): ShoppingColor[] {
   const byName = new Map<string, ShoppingColor>();
@@ -221,7 +221,7 @@ function mergeByName(colors: ShoppingColor[]): ShoppingColor[] {
 }
 
 /**
- * Adds what to buy for each palette colour. Embroidery swaps the paint name for the closest DMC
+ * Adds what to buy for each palette color. Embroidery swaps the paint name for the closest DMC
  * thread, so the plan and materials list name real skeins. Paints keep their name and gain the
  * pigment code. Mediums without a palette (pencil, tattoo) are returned unchanged.
  */
@@ -238,6 +238,6 @@ export function shoppingPalette(medium: Medium, palette: PaletteColor[]): Shoppi
   const word = PAINT_WORD[medium];
   if (!word) return palette;
   const withCodes = palette.map((c) => ({ ...c, code: PIGMENTS[c.name], shopUrl: shopLink(`${c.name} ${word}`) }));
-  // Paint by number keeps every colour: each one is its own numbered mix, even if two share a name.
+  // Paint by number keeps every color: each one is its own numbered mix, even if two share a name.
   return medium === 'paint-by-number' ? withCodes : mergeByName(withCodes);
 }

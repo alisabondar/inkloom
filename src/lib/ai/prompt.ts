@@ -2,10 +2,10 @@ import type { Medium } from '@/lib/plan';
 
 const MEDIUM_STYLE: Record<Medium, string> = {
   pencil: 'a hand-drawn graphite sketch on paper with confident contours and visible pencil hatching',
-  watercolor: 'a loose watercolour sketch on cold-press paper with soft bleeding washes, visible brush marks and clearly separated light, mid, and dark areas',
+  watercolor: 'a loose watercolor sketch on cold-press paper with soft bleeding washes, visible brush marks and clearly separated light, mid, and dark areas',
   acrylic: 'an impressionist alla prima acrylic painting with thick impasto brushstrokes, palette-knife texture, matte paint, simplified shapes and loose, unfinished edges',
-  'paint-by-number': 'a flat-colour illustration made of large, clearly bounded colour areas',
-  embroidery: 'a bold illustration with clean outlines and a small set of flat thread-like colours',
+  'paint-by-number': 'a flat-color illustration made of large, clearly bounded color areas',
+  embroidery: 'a bold illustration with clean outlines and a small set of flat thread-like colors',
   tattoo: 'a bold tattoo flash illustration with strong closed outlines and minimal shading',
 };
 

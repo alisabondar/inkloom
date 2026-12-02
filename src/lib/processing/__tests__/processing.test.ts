@@ -126,7 +126,7 @@ describe('valueStudy', () => {
 });
 
 describe('extractPalette', () => {
-  it('recovers the colours of a 3-colour image with shares', () => {
+  it('recovers the colors of a 3-color image with shares', () => {
     const palette = extractPalette(stripeImage(), 3);
     expect(palette).toHaveLength(3);
     expect(palette.map((c) => c.rgb)).toEqual(stripes);
@@ -142,7 +142,7 @@ describe('extractPalette', () => {
     expect(extractPalette(img, 8)).toEqual(extractPalette(img, 8));
   });
 
-  it('does not invent colours when count exceeds distinct colours', () => {
+  it('does not invent colors when count exceeds distinct colors', () => {
     expect(extractPalette(stripeImage(), 8)).toHaveLength(3);
   });
 });
@@ -178,7 +178,7 @@ describe('quantizeToPalette / regions', () => {
 });
 
 describe('nameColor', () => {
-  it('names basic colours', () => {
+  it('names basic colors', () => {
     expect(nameColor([255, 255, 255])).toBe('Titanium white');
     expect(nameColor([40, 50, 160])).toBe('Ultramarine');
     expect(nameColor([204, 152, 56])).toBe('Yellow ochre');

@@ -56,7 +56,7 @@ export function toLab([r, g, b]: Rgb): Rgb {
 
 const PAINT_LAB = PAINT_COLORS.map(([, rgb]) => toLab(rgb));
 
-/** Nearest painterly colour name (CIE76 distance in Lab). */
+/** Nearest painterly color name (CIE76 distance in Lab). */
 export function nameColor(rgb: Rgb): string {
   const [l, a, b] = toLab(rgb);
   let best = 0;

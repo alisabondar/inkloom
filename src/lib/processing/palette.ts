@@ -66,7 +66,7 @@ export function extractPalette(
       if (d < dist[i]) dist[i] = d;
       total += dist[i];
     }
-    if (total === 0) break; // fewer distinct colours than k
+    if (total === 0) break; // fewer distinct colors than k
     let r = random() * total;
     first = n - 1;
     for (let i = 0; i < n; i++) {
@@ -130,7 +130,7 @@ export function extractPalette(
   return result.sort((a, b) => b.share - a.share || a.hex.localeCompare(b.hex));
 }
 
-/** Maps every pixel to its nearest palette colour. `labels` holds palette indices. */
+/** Maps every pixel to its nearest palette color. `labels` holds palette indices. */
 export function quantizeToPalette(
   img: RasterImage,
   palette: PaletteColor[],

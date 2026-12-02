@@ -18,9 +18,9 @@ export function ProfileForm({ profile }: { profile: CurrentProfile }) {
       <Field label="Username" name="username" autoComplete="username" defaultValue={profile.username ?? ''} state={state} />
       <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={profile.email ?? ''} required state={state} />
       <div className={styles.field}>
-        <label htmlFor="favorite_medium" className={styles.label}>Favourite medium</label>
+        <label htmlFor="favorite_medium" className={styles.label}>Favorite medium</label>
         <select id="favorite_medium" name="favorite_medium" className={styles.select} defaultValue={state.values?.favorite_medium ?? profile.favorite_medium ?? ''} key={state.values?.favorite_medium}>
-          <option value="">No favourite</option>
+          <option value="">No favorite</option>
           {MEDIUMS.map((medium) => <option key={medium.id} value={medium.id}>{medium.label}</option>)}
         </select>
       </div>

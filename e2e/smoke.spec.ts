@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('home shows the pitch, the idea prompt and every medium', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Every piece starts with a');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('From idea to');
   await expect(page.getByLabel('Your idea')).toBeVisible();
   for (const medium of ['Pencil', 'Watercolor', 'Acrylic', 'Embroidery', 'Tattoo flash']) {
     await expect(page.getByRole('link', { name: medium, exact: true })).toBeVisible();

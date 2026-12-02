@@ -388,11 +388,11 @@ const sheet = page.getByRole("img", { name: /visible$/ });
 await sheet.locator("img").first().waitFor({ timeout: 30000 });
 await settled(2000);
 // Build the sheet up layer by layer, then peel it back to the line art.
-for (const layer of ["Values", "Colour ref"]) {
+for (const layer of ["Values", "Color ref"]) {
   await press(page.getByRole("button", { name: layer, exact: true }));
   await settled(1500);
 }
-for (const layer of ["Colour ref", "Values"]) {
+for (const layer of ["Color ref", "Values"]) {
   await press(page.getByRole("button", { name: layer, exact: true }));
   await settled(1000);
 }

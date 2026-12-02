@@ -9,10 +9,10 @@ import meadow from '../../public/meadow.png';
 import landscape from '../../public/landscape-painting.png';
 
 const STEPS = [
-  { title: 'Describe it', text: 'A few words or a reference photo. Pick the medium you work in.' },
-  { title: 'Pick a concept', text: 'Four colour concepts to choose from — or use your own photo.' },
-  { title: 'Tune the template', text: 'Light line art, values and a palette that redraw as you adjust.' },
-  { title: 'Print & paint', text: 'A print pack with your template, colour mixes and steps.' },
+  { title: 'Say what you want to make', text: 'A few words, like "a fox in a teacup", or a photo you love. Pick paint, pencil, thread or ink.' },
+  { title: 'Choose a picture', text: 'We paint four takes on your idea. Pick the one you like best.' },
+  { title: 'Get your pattern', text: 'It becomes a starting sketch, with the colors to use. Make it simpler, more detailed, bigger or smaller.' },
+  { title: 'Print it and make it', text: 'Print the sketch, buy the colors on the list and follow the steps, one at a time.' },
 ];
 
 export default async function Home() {
@@ -22,11 +22,13 @@ export default async function Home() {
     <>
       <section className={styles.hero}>
         <div>
-          <p className={styles.kicker}>psst — no sketching skills needed ↓</p>
-          <h1 className={styles.title}>Every piece starts with a <em>good plan.</em></h1>
-          <p className={styles.lede}>
-            Describe an idea and Inkloom lays out the line art, values, palette, and steps on your table.
-          </p>
+          <p className={styles.kicker}>psst — no drawing skills needed ↓</p>
+          <h1 className={styles.title}>From idea to <em>printable sketch</em> in seconds.</h1>
+          <ul className={styles.includes}>
+            <li>Materials you need</li>
+            <li>Step-by-step instructions</li>
+            <li>Detail you can dial up or down</li>
+          </ul>
           <form action="/create" className={styles.prompt}>
             <label htmlFor="idea" className="sr-only">Your idea</label>
             <input id="idea" name="idea" className={styles.promptInput} placeholder="A fox curled up in a teacup, autumn leaves…" autoComplete="off" />
@@ -43,23 +45,24 @@ export default async function Home() {
           <div className={styles.sheet} style={{ '--r': '-5deg', '--d': '0.1s', left: '0%', top: '6%', width: '58%', height: 280 } as React.CSSProperties}>
             <Tape className={styles.tape} size="sm" color="#e7b45c" />
             <Image src={meadow} alt="" preload sizes="(max-width: 900px) 60vw, 420px" />
-            <span className={styles.caption}>line art · v2</span>
+            <span className={styles.caption}>a sketch to work from</span>
           </div>
           <div className={styles.sheet} style={{ '--r': '4deg', '--d': '0.3s', right: '0%', top: '14%', width: '50%', height: 250 } as React.CSSProperties}>
             <Tape className={styles.tape} angle={5} size="sm" color="#7fb9a8" />
             <Image src={landscape} alt="" sizes="(max-width: 900px) 55vw, 360px" />
-            <span className={styles.caption}>concept ✓</span>
+            <span className={styles.caption}>your idea, painted ✓</span>
           </div>
           <div className={styles.sheet} style={{ '--r': '-1.5deg', '--d': '0.5s', left: '26%', top: '66%', width: '44%', paddingBottom: 34 } as React.CSSProperties}>
             <div className={styles.swatches}>
               <span style={{ background: '#e7b45c' }} /><span style={{ background: '#7a9a5a' }} /><span style={{ background: '#3e5f45' }} /><span style={{ background: '#9db7c9' }} /><span style={{ background: '#d97b4a' }} />
             </div>
-            <span className={styles.caption}>palette — 5 mixes</span>
+            <span className={styles.caption}>the colors to buy</span>
           </div>
         </div>
       </section>
 
       <section className={styles.section}>
+        <h2 className={styles.sectionTitle} style={{ marginTop: 30 }}>How it works</h2>
         <div className={styles.steps}>
           {STEPS.map((step, index) => (
             <div key={step.title} className={styles.step}>
