@@ -4,6 +4,7 @@ import { MEDIUMS, type Medium } from '@/lib/plan';
 import { StudioBackground } from '@/components/studio';
 import { CreateFlow } from './CreateFlow';
 import { SignInCard } from './SignInCard';
+import { createUrl } from './createUrl';
 import styles from './create.module.css';
 
 export const metadata: Metadata = { title: 'Create' };
@@ -16,6 +17,8 @@ export default async function CreatePage({ searchParams }: { searchParams: Searc
   const { user } = await getServerClient();
   const mediumParam = first(params.medium);
   const medium = MEDIUMS.some((m) => m.id === mediumParam) ? (mediumParam as Medium) : null;
+  const idea = first(params.idea)?.slice(0, 1000) ?? '';
+  const title = first(params.title)?.slice(0, 120) ?? '';
 
   return (
     <StudioBackground light>
@@ -24,11 +27,12 @@ export default async function CreatePage({ searchParams }: { searchParams: Searc
           {user ? (
             <CreateFlow
               initialMedium={medium}
-              initialIdea={first(params.idea)?.slice(0, 1000) ?? ''}
-              initialTitle={first(params.title)?.slice(0, 120) ?? ''}
+              initialIdea={idea}
+              initialTitle={title}
             />
           ) : (
-            <SignInCard next="/create" />
+            // Keep what they typed on the home page through sign-in, sign-up or guest.
+            <SignInCard next={createUrl({ medium, idea, title })} />
           )}
         </div>
       </main>

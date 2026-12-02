@@ -24,7 +24,8 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
     password,
     options: {
       data: { first_name, username },
-      emailRedirectTo: `${await getOrigin()}/auth/callback?next=/create`,
+      // Carry `next` (which may hold their typed idea) through the confirmation email too.
+      emailRedirectTo: `${await getOrigin()}/auth/callback?next=${encodeURIComponent(safeNext(formData.get('next'), '/create'))}`,
     },
   });
 
