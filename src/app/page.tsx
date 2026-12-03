@@ -1,12 +1,20 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button, HandNote, Tape } from '@/components/studio';
 import { TemplateGrid } from '@/components/site/TemplateGrid';
 import { listPublicTemplates } from '@/lib/db/queries';
 import { MEDIUMS } from '@/lib/plan';
+import { siteOpenGraph } from './siteOpenGraph';
 import styles from './page.module.css';
 import meadow from '../../public/meadow.png';
 import landscape from '../../public/landscape-painting.png';
+
+// LinkedIn's Post Inspector wants og:url; only the home page sets it so other pages don't claim to be home.
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+  openGraph: { ...siteOpenGraph, url: '/' },
+};
 
 const STEPS = [
   { title: 'Say what you want to make', text: 'A few words, like "a fox in a teacup", or a photo you love. Pick paint, pencil, thread or ink.' },
