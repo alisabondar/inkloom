@@ -12,7 +12,6 @@ const eslintConfig = [
         "warn",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      "@next/next/no-page-custom-font": "off",
     },
   },
   {

@@ -5,6 +5,7 @@ import { SiteFooter } from '@/components/site/SiteFooter';
 import styles from '@/components/site/site.module.css';
 import '@/styles/globals.css';
 
+import { fontVariables } from './fonts';
 import { siteOpenGraph } from './siteOpenGraph';
 
 export const metadata: Metadata = {
@@ -23,13 +24,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Inter:wght@400;500;600;700;800&family=Caveat:wght@400;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
       <body suppressHydrationWarning>
         <StudioBackground light>
           <SiteHeader />

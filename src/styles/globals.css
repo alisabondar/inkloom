@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
 }
 
@@ -18,7 +18,7 @@ body {
 body {
   background: #ece2cd;
   color: #172033;
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -44,9 +44,9 @@ body {
   --studio-rule: #d8ccb1;
   --studio-shadow-sheet: 0 1px 2px rgba(60, 40, 10, 0.18), 0 26px 40px -20px rgba(60, 40, 10, 0.55), 0 50px 70px -40px rgba(60, 40, 10, 0.35);
   --studio-shadow-card: 0 1px 2px rgba(60, 40, 10, 0.15), 0 22px 30px -18px rgba(60, 40, 10, 0.5);
-  --studio-font-display: 'Fraunces', Georgia, serif;
-  --studio-font-hand: 'Caveat', 'Comic Sans MS', cursive;
-  --studio-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --studio-font-display: var(--font-fraunces), Georgia, serif;
+  --studio-font-hand: var(--font-caveat), 'Comic Sans MS', cursive;
+  --studio-font-body: var(--font-inter), system-ui, -apple-system, sans-serif;
   --studio-radius-sm: 3px;
   --studio-radius-md: 6px;
   --studio-radius-lg: 12px;

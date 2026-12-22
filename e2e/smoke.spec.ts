@@ -30,3 +30,17 @@ test('a template that does not exist is a 404, not a crash', async ({ page }) =>
   const response = await page.goto('/t/00000000-0000-4000-8000-000000000000');
   expect(response?.status()).toBe(404);
 });
+
+test('fonts come from Inkloom itself, not from Google', async ({ page }) => {
+  const google: string[] = [];
+  page.on('request', (request) => {
+    if (/fonts\.(googleapis|gstatic)\.com/.test(request.url())) google.push(request.url());
+  });
+  await page.goto('/');
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family).join(' ');
+  });
+  for (const family of ['Fraunces', 'Inter', 'Caveat']) expect(loaded).toContain(family);
+  expect(google).toEqual([]);
+});
