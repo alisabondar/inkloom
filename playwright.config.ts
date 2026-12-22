@@ -6,6 +6,8 @@ const PORT = 3100;
 
 export default defineConfig({
   testDir: 'e2e',
+  // One approved image per name, made on Linux by .github/workflows/update-screenshots.yml.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
