@@ -14,7 +14,7 @@ export function PaintTin({ colors, label, onSelect }: PaintTinProps) {
     ? { role: 'group', 'aria-label': name }
     : { role: 'img', 'aria-label': `${name}: ${colors.map((c) => c.name).join(', ')}` };
   return (
-    <div className={styles.tin} {...semantics}>
+    <div className={styles.tin} data-studio-gradient {...semantics}>
       <div className={styles.pans}>
         {colors.map((c) => {
           const pan = {

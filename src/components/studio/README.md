@@ -27,6 +27,7 @@ Add one when it's used in two places, or when it's a standard control such as a 
 |---|---|
 | `npm run check:studio` | There are more hard-coded colors, font sizes or one-off controls than before |
 | `npm run typecheck` | A prop and its docs disagree |
+| `npm run test:e2e` | `/studio` has an accessibility violation, or text whose contrast can't be checked |
 | `npm test -- --run` | Text contrast is below 4.5:1, or a component has no docs or demo |
 
 After a cleanup, `npm run check:studio -- --write-baseline` saves the lower limits. It never raises them.

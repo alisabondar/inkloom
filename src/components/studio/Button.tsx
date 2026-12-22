@@ -17,7 +17,8 @@ const variantClass = { ink: styles.ink, mint: styles.mint, paper: styles.paperVa
 
 export function Button({ variant = 'ink', size = 'md', className, ...props }: ButtonProps) {
   const cls = [styles.button, variantClass[variant], styles[size], className].filter(Boolean).join(' ');
-  if (props.href !== undefined) return <Link {...props} className={cls} />;
+  const look = { className: cls, 'data-studio-gradient': variant === 'mint' ? '' : undefined };
+  if (props.href !== undefined) return <Link {...props} {...look} />;
   const { type = 'button', ...button } = props;
-  return <button {...button} type={type} className={cls} />;
+  return <button {...button} type={type} {...look} />;
 }

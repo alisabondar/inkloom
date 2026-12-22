@@ -12,7 +12,7 @@ export async function SiteHeader() {
   const initial = (profile?.first_name || profile?.username || user?.email || '?').charAt(0).toUpperCase();
 
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-studio-texture="fade">
       <Link href="/" className={styles.logo}>Inkloom</Link>
       <NavLinks signedIn={Boolean(user)} />
       <div className={styles.spacer} />

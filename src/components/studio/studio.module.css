@@ -221,7 +221,7 @@ button.pan { cursor: pointer; }
 
 .optionPicture { aspect-ratio: 1; overflow: hidden; padding: 0; border-radius: var(--studio-radius-sm); box-shadow: var(--studio-shadow-card); }
 .optionPicture .optionImage { height: 100%; }
-.optionPicture .optionTitle { position: absolute; left: 10px; bottom: var(--studio-space-2); padding: 0 var(--studio-space-2); border-radius: var(--studio-radius-sm); font-family: var(--studio-font-hand); font-size: var(--studio-hand-md); background: color-mix(in srgb, var(--studio-paper) 85%, transparent); }
+.optionPicture .optionTitle { position: absolute; left: 10px; bottom: var(--studio-space-2); padding: 0 var(--studio-space-2); border-radius: var(--studio-radius-sm); font-family: var(--studio-font-hand); font-size: var(--studio-hand-md); background: var(--studio-paper); }
 .optionText.optionSelected, .optionPicture.optionSelected { box-shadow: 0 0 0 3px var(--studio-teal), var(--studio-shadow-card); }
 
 .optionCompact { padding: 6px 6px var(--studio-space-2); text-align: center; border: 1.5px solid var(--studio-rule); border-radius: var(--studio-radius-md); }

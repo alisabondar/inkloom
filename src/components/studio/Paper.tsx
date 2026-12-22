@@ -19,7 +19,7 @@ export function Paper({ children, rotate = 0, tape = false, tooth = true, classN
       className={[styles.paper, className].filter(Boolean).join(' ')}
       style={{ ['--studio-r' as string]: `${rotate}deg`, ...style }}
     >
-      {tooth && <span aria-hidden="true" className={`${styles.paperTooth} studio-tooth`} />}
+      {tooth && <span aria-hidden="true" data-studio-texture="tooth" className={`${styles.paperTooth} studio-tooth`} />}
       {tape && (
         <>
           <Tape className={styles.paperTapeLeft} angle={-6} />
