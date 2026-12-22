@@ -1,7 +1,5 @@
-# Makes the approved screenshots for e2e/screenshots.spec.ts, which arrives with the component page;
-# until then this makes no images. They have to come from
-# Linux, because fonts render differently on a Mac. Start it by hand from the Actions tab on your
-# branch, download the "approved-screenshots" artifact, look at every image, and commit them to
+# Makes the approved screenshots for e2e/screenshots.spec.ts. They have to come from Linux, because
+# fonts render differently on a Mac. Start it by hand from the Actions tab on your branch, download the "approved-screenshots" artifact, look at every image, and commit them to
 # e2e/__screenshots__/. This workflow never commits or pushes.
 name: Update screenshots
 
@@ -31,11 +29,11 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Take the screenshots
-        run: npx playwright test e2e/screenshots.spec.ts --update-snapshots --pass-with-no-tests
+        run: npx playwright test e2e/screenshots.spec.ts --update-snapshots
       - name: Upload the images
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: approved-screenshots
           path: e2e/__screenshots__/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
