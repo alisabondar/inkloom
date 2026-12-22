@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { hydrated } from './hydrated';
 
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -9,6 +10,7 @@ const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
  * away first, and also returns any text axe still couldn't judge.
  */
 export async function scan(page: Page): Promise<{ violations: string[]; unjudged: string[] }> {
+  await hydrated(page);
   await page.addStyleTag({
     content: `
       *, *::before, *::after { animation: none !important; transition: none !important; }

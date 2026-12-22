@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { hydrated } from './hydrated';
 
 // Compares public pages with the approved images in __screenshots__. Fonts render differently on each
 // system and the approved images come from Linux, so other systems skip this.
@@ -31,6 +32,7 @@ for (const [name, path] of Object.entries(PAGES)) {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(path);
+      await hydrated(page);
       if (path === '/studio') await expect(page.locator('[data-ready=true]')).toBeVisible();
       if (HIDE[name]) await page.addStyleTag({ content: `:is(${HIDE[name]}) { display: none !important; }` });
 

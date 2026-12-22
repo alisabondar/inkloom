@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { scan } from './axe';
+import { hydrated } from './hydrated';
 
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
 
@@ -15,6 +16,7 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 
 test('the scan still catches unreadable text on the desk, on paper and in the header', async ({ page }) => {
   await page.goto('/studio');
+  await hydrated(page);
   await page.evaluate(() => {
     // The body of a sheet of paper is the last thing in it, after its texture and tape.
     for (const place of ['main', ':has(> [data-studio-texture=tooth]) > div:last-child', 'header']) {
@@ -44,6 +46,7 @@ test('the selected tab, chip and card stand out in Windows high contrast', async
 test('/studio fits a phone with text at twice the size', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.phone);
   await page.goto('/studio');
+  await hydrated(page);
   await page.addStyleTag({ content: 'html { font-size: 200%; }' });
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sideways).toBe(0);
