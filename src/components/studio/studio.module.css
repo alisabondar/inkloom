@@ -205,3 +205,36 @@ button.pan { cursor: pointer; }
 .textMuted:hover { color: var(--studio-ink); }
 .textInherit { font: inherit; color: inherit; text-decoration: underline; }
 .textButton:disabled { opacity: .55; cursor: not-allowed; }
+
+/* OptionCard and OptionGroup */
+.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 18px; }
+.optionsCompact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--studio-space-2); }
+.option { position: relative; display: block; width: 100%; font: inherit; color: var(--studio-ink); background: var(--studio-paper); border: 0; cursor: pointer; }
+.option:focus-visible { outline: 2px solid var(--studio-focus); outline-offset: 3px; }
+.optionTitle, .optionDescription, .optionImage { display: block; }
+.optionImage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.optionText { padding: 18px var(--studio-space-4) var(--studio-space-4); text-align: left; border-radius: var(--studio-radius-sm); box-shadow: var(--studio-shadow-card); }
+.optionText .optionTitle { font: 750 var(--studio-title-md)/1.3 var(--studio-font-display); margin-bottom: var(--studio-space-1); padding-right: var(--studio-space-5); }
+.optionText .optionDescription { font-size: var(--studio-text-sm); color: var(--studio-ink-soft); }
+.optionTick { position: absolute; top: 10px; right: var(--studio-space-3); font-family: var(--studio-font-hand); font-size: var(--studio-hand-lg); line-height: 1; color: var(--studio-teal); }
+
+.optionPicture { aspect-ratio: 1; overflow: hidden; padding: 0; border-radius: var(--studio-radius-sm); box-shadow: var(--studio-shadow-card); }
+.optionPicture .optionImage { height: 100%; }
+.optionPicture .optionTitle { position: absolute; left: 10px; bottom: var(--studio-space-2); padding: 0 var(--studio-space-2); border-radius: var(--studio-radius-sm); font-family: var(--studio-font-hand); font-size: var(--studio-hand-md); background: color-mix(in srgb, var(--studio-paper) 85%, transparent); }
+.optionText.optionSelected, .optionPicture.optionSelected { box-shadow: 0 0 0 3px var(--studio-teal), var(--studio-shadow-card); }
+
+.optionCompact { padding: 6px 6px var(--studio-space-2); text-align: center; border: 1.5px solid var(--studio-rule); border-radius: var(--studio-radius-md); }
+.optionCompact:hover { border-color: var(--studio-pencil); }
+.optionCompact .optionImage { aspect-ratio: 4 / 3; overflow: hidden; margin-bottom: var(--studio-space-1); border-radius: 2px; }
+.optionCompact .optionTitle { font-weight: 700; font-size: var(--studio-text-sm); }
+.optionCompact .optionDescription { font-size: var(--studio-text-xs); line-height: 1.2; color: var(--studio-muted); }
+.optionCompact.optionSelected { border-color: var(--studio-teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-teal) 16%, transparent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .optionText { transition: transform .2s var(--studio-ease); }
+  .optionText:hover { transform: translateY(-2px); }
+}
+
+/* Tabs look like chips */
+.tabs { display: flex; flex-wrap: wrap; gap: var(--studio-space-2); }

@@ -13,3 +13,5 @@ export { CopyButton, type CopyButtonProps } from './CopyButton';
 export { Field, Textarea, Select, type FieldProps, type TextareaProps, type SelectProps } from './Field';
 export { Alert, type AlertProps } from './Alert';
 export { TextButton, type TextButtonProps } from './TextButton';
+export { OptionCard, OptionGroup, type Option, type OptionCardProps, type OptionGroupProps } from './OptionCard';
+export { Tabs, TabPanel, type TabsProps, type TabPanelProps } from './Tabs';
