@@ -513,16 +513,18 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
               <form action={signOutAction} className={styles.owner} data-testid="guest-note">
                 <input type="hidden" name="next" value="/signup" />
                 <p className={styles.guestNote}>
-                  Guest templates stay private. To publish or delete them,{' '}
-                  <button type="submit" className={styles.guestLink}>create your own account</button>.
+                  Guest templates stay private. To publish,{' '}
+                  <button type="submit" className={styles.guestLink}>create your own account</button>. This template won&apos;t move to it, so download it first.
                 </p>
               </form>
             )}
-            {isOwner && !isGuest && (
+            {isOwner && (
               <div className={styles.owner} data-testid="owner-controls">
-                <Button variant="mint" size="sm" aria-pressed={isPublic} onClick={toggleVisibility}>
-                  {isPublic ? 'Public · make private' : 'Private · make public'}
-                </Button>
+                {!isGuest && (
+                  <Button variant="mint" size="sm" aria-pressed={isPublic} onClick={toggleVisibility}>
+                    {isPublic ? 'Public · make private' : 'Private · make public'}
+                  </Button>
+                )}
                 {deleteState.error && <p className={styles.error} role="alert">{deleteState.error}</p>}
                 <form
                   action={deleteAction}

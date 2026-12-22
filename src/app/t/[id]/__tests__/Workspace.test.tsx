@@ -133,11 +133,12 @@ describe('Workspace', () => {
     expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
   });
 
-  it('the guest account sees a sign-up note instead of publish and delete', () => {
+  it('guests can delete their own templates but not publish them', () => {
     render(<Workspace template={template} isOwner isGuest />);
-    expect(screen.queryByTestId('owner-controls')).toBeNull();
-    expect(screen.queryByRole('button', { name: /make public|delete/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /make public/i })).toBeNull();
     expect(screen.getByRole('button', { name: /create your own account/i })).toBeInTheDocument();
+    expect(screen.getByTestId('guest-note')).toHaveTextContent(/won.t move/i);
   });
 
   it('calls the palette threads for embroidery', () => {

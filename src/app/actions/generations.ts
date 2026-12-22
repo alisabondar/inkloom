@@ -2,12 +2,15 @@
 
 import { after } from 'next/server';
 import { cookies } from 'next/headers';
+import { getAdminClient } from '@/lib/supabase/admin';
 import { requireUser } from '@/lib/supabase/server';
 import { GUEST_VISITOR_COOKIE, guestLimits, isDemoUser } from '@/lib/supabase/demo';
 import { startGenerationSchema, type ActionState } from '@/lib/validation';
 import { buildConceptPrompt } from '@/lib/ai/prompt';
 import { CONCEPTS_PER_IDEA, checkGenerationQuota, runGeneration } from '@/lib/ai/jobs';
 import type { GenerationRow } from '@/lib/db/types';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface StartConceptsState extends ActionState {
   batchId?: string;
@@ -24,36 +27,38 @@ export async function startConceptsAction(_prev: StartConceptsState, formData: F
   // reference photos (provider 'upload') make no provider call. New jobs have no provider until
   // they run, and a plain neq would drop those nulls, so they're matched explicitly.
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count } = await supabase
-    .from('generations')
-    .select('id', { count: 'exact', head: true })
-    .eq('owner_id', user.id)
-    .gte('created_at', since)
-    .or('provider.is.null,provider.neq.upload');
-
   let visitor: string | undefined;
   if (isDemoUser(user)) {
-    // The guest account is shared: count this visitor's concepts, and all guests' together.
+    // Count this visitor's concepts, and all guests' together. Both span several guest accounts,
+    // which Row Level Security hides from each other, so only the admin client can count them.
     const jar = await cookies();
     visitor = jar.get(GUEST_VISITOR_COOKIE)?.value;
-    if (!visitor) {
+    // The id goes into a query filter below, so anything but a uuid is replaced.
+    if (!visitor || !UUID.test(visitor)) {
       visitor = crypto.randomUUID();
       jar.set(GUEST_VISITOR_COOKIE, visitor, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24 * 30 });
     }
     const limits = guestLimits();
-    const { count: mine } = await supabase
+    // Only guests' AI concepts carry a visitor id.
+    const guestConcepts = () =>
+      getAdminClient().from('generations').select('id', { count: 'exact', head: true }).gte('created_at', since).not('options->>visitor', 'is', null);
+    const [{ count: mine }, { count: all }] = await Promise.all([
+      guestConcepts().or(`owner_id.eq.${user.id},options->>visitor.eq.${visitor}`),
+      guestConcepts(),
+    ]);
+    if (!checkGenerationQuota(mine ?? 0, CONCEPTS_PER_IDEA, limits.perVisitor).allowed) {
+      return { error: `Guests can make ${limits.perVisitor} concepts an hour. Create a free account to keep going.` };
+    }
+    if (!checkGenerationQuota(all ?? 0, CONCEPTS_PER_IDEA, limits.allGuests).allowed) {
+      return { error: 'The guest demo is busy right now. Create a free account, or try again in a little while.' };
+    }
+  } else {
+    const { count } = await supabase
       .from('generations')
       .select('id', { count: 'exact', head: true })
       .eq('owner_id', user.id)
       .gte('created_at', since)
-      .contains('options', { visitor });
-    if (!checkGenerationQuota(mine ?? 0, CONCEPTS_PER_IDEA, limits.perVisitor).allowed) {
-      return { error: `Guests can make ${limits.perVisitor} concepts an hour. Create a free account to keep going.` };
-    }
-    if (!checkGenerationQuota(count ?? 0, CONCEPTS_PER_IDEA, limits.allGuests).allowed) {
-      return { error: 'The guest demo is busy right now. Create a free account, or try again in a little while.' };
-    }
-  } else {
+      .or('provider.is.null,provider.neq.upload');
     const quota = checkGenerationQuota(count ?? 0, CONCEPTS_PER_IDEA);
     if (!quota.allowed) {
       return { error: `You've reached ${quota.limit} concepts this hour. Try again a little later.` };

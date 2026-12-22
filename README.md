@@ -21,7 +21,7 @@ Inkloom is a template studio for artists. Describe an idea (or upload a referenc
 - **Export:** download a PNG of the visible layers, or print a pack with the template, palette sheet, value scale and plan.
 - **Gallery and My projects:** browse public templates by medium and difficulty, and keep your own public or private.
 - **Accounts:** Supabase Auth with email confirmation, password reset, profile and avatar, password change, JSON data export, and account deletion.
-- **Guest demo:** visitors can try everything from a shared guest account without signing up. Guests can't change the account, publish to the gallery or delete templates, and each visitor gets their own hourly concept allowance.
+- **Guest demo:** visitors can try it without signing up. Each one gets a private temporary account, so guests never see each other's work. Guests can't publish to the gallery or change profile details, and they lose access to their work when they sign out.
 - **Look:** a "Studio Table" design system of paper, washi tape and hand-written notes, in `src/components/studio`.
 
 ## How it works
@@ -49,12 +49,12 @@ flowchart LR
 
 ## Engineering decisions
 
-- **Row Level Security everywhere.** Pages and actions use a client scoped to the signed-in user, so Postgres enforces ownership. The service-role key is read in exactly one module (`src/lib/supabase/admin.ts`). It is used only for work a user's own client can't do: background jobs with no request attached, signing image URLs, username lookups, and Auth admin calls (changing a password or email, deleting an account), always for the signed-in user.
+- **Row Level Security everywhere.** Pages and actions use a client scoped to the signed-in user, so Postgres enforces ownership. The service-role key is read in exactly one module (`src/lib/supabase/admin.ts`). It is used only for work a user's own client can't do: background jobs with no request attached, signing image URLs, username lookups, counting concepts across guest accounts for the hourly limit, and Auth admin calls (changing a password or email, deleting an account), always for the signed-in user.
 - **Storage is fenced per user.** Bucket policies only allow writes inside a folder named with the user's id. Concept images are served through short-lived signed URLs.
 - **The rate limit lives in the database.** It counts the user's generations from the last hour, so it holds across serverless instances without Redis. Reference photos make no AI call, so they don't count.
 - **Photos are stored once.** An uploaded photo is named by its SHA-256 content hash, so uploading it again reuses the stored file.
 - **Sessions are refreshed before render.** `src/proxy.ts` refreshes an expiring access token before the page renders, so Server Components always see a valid session.
-- **A guest demo that can't be hijacked.** The guest button signs in on the server, so the password is never published. Server Actions refuse email, password, profile and avatar changes, account deletion, and publishing for the guest account.
+- **Guests are real, separate users.** The guest button creates an anonymous Supabase account, so the same Row Level Security that protects members keeps guests apart. The hourly allowance follows the browser as well as the account, so starting a new guest session doesn't reset it. Server Actions refuse publishing, account deletion, and email, password, profile and avatar changes for guests.
 - **Local work without email loops.** `DEV_AUTH_BYPASS` signs every request in as a real, confirmed Supabase user, so Row Level Security still applies. It is ignored in production.
 
 ## Quality
@@ -118,14 +118,15 @@ DEV_USER_EMAIL=dev@inkloom.test        # optional
 DEV_USER_PASSWORD=choose-a-local-one   # optional
 ```
 
-Optional guest demo (shows a **Try it as a guest** button on sign-in and create; the account is created on first use, and the password stays on the server):
+Optional guest demo (shows a **Try it as a guest** button on sign-in and create). First turn on **Allow anonymous sign-ins** in Supabase under **Authentication → Sign In / Providers**. Supabase limits anonymous sign-ins per IP address, and here they all come from your server, so raise that limit under **Authentication → Rate Limits** if you expect many guests.
 
 ```bash
-DEMO_USER_EMAIL=guest@your-domain.example
-DEMO_USER_PASSWORD=a-long-random-password
+GUEST_DEMO=true
 GUEST_RATE_LIMIT_PER_HOUR=8            # AI concepts per guest visitor (each browser) per hour
 GUEST_TOTAL_RATE_LIMIT_PER_HOUR=80     # AI concepts for all guests together per hour
 ```
+
+If you ran an earlier version with a shared guest account, keep `DEMO_USER_EMAIL` set until you've deleted that account in Supabase: it signs out any sessions still open on it. `DEMO_USER_PASSWORD` is no longer used.
 
 Then run `npm run dev` and open [http://localhost:3000](http://localhost:3000).
 

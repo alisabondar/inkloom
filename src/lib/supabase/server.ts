@@ -8,6 +8,7 @@ import {
   supabaseAnonKey,
   supabaseUrl,
 } from './env';
+import { isRetiredGuestAccount } from './demo';
 import { getDevSession, isDevAuthBypass } from './devAuth';
 
 export class AuthRequiredError extends Error {
@@ -67,12 +68,12 @@ export const getSession = cache(async (): Promise<ResolvedSession | null> => {
 
   if (accessToken) {
     const { data, error } = await authClient.auth.getUser(accessToken);
-    if (!error && data.user) return { user: data.user, accessToken };
+    if (!error && data.user) return isRetiredGuestAccount(data.user) ? null : { user: data.user, accessToken };
   }
 
   if (refreshToken) {
     const { data, error } = await authClient.auth.refreshSession({ refresh_token: refreshToken });
-    if (!error && data.session && data.user) {
+    if (!error && data.session && data.user && !isRetiredGuestAccount(data.user)) {
       await setSessionCookies(data.session).catch(() => undefined);
       return { user: data.user, accessToken: data.session.access_token };
     }

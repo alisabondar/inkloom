@@ -3,9 +3,9 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { clearSessionCookies, createAuthClient, requireUser, setSessionCookies } from '@/lib/supabase/server';
+import { clearSessionCookies, createAuthClient, getServerClient, requireUser, setSessionCookies } from '@/lib/supabase/server';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/supabase/env';
-import { GUEST_LOCKED, getDemoSession, isDemoUser } from '@/lib/supabase/demo';
+import { GUEST_LOCKED, isDemoEnabled, isDemoUser } from '@/lib/supabase/demo';
 import { newPasswordSchema, resetRequestSchema, signInSchema, signUpSchema, type ActionState } from '@/lib/validation';
 import { getOrigin, safeNext } from './request';
 
@@ -61,19 +61,23 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
   redirect(safeNext(formData.get('next')));
 }
 
-// "Try it as a guest": signs in to the shared demo account (see src/lib/supabase/demo.ts).
+// "Try it as a guest": gives this visitor their own anonymous account (see src/lib/supabase/demo.ts).
 export async function guestSignInAction(formData: FormData) {
-  const session = await getDemoSession().catch(() => null);
-  if (!session) redirect('/signin?error=guest');
-  await setSessionCookies(session);
+  const { user } = await getServerClient();
+  // A second press, or another tab, must not swap their work for an empty account.
+  if (!user) {
+    if (!isDemoEnabled()) redirect('/signin?error=guest');
+    const { data } = await createAuthClient().auth.signInAnonymously({ options: { data: { first_name: 'Guest' } } });
+    if (!data.session) redirect('/signin?error=guest');
+    await setSessionCookies(data.session);
+  }
   redirect(safeNext(formData.get('next'), '/create'));
 }
 
 export async function signOutAction(formData?: FormData) {
   const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
   if (accessToken) {
-    // 'local' ends only this session. The default ('global') would also sign out every other
-    // device, which on the shared guest account means every other visitor.
+    // 'local' ends only this session. The default ('global') would also sign out their other devices.
     await getAdminClient().auth.admin.signOut(accessToken, 'local').catch(() => undefined);
   }
   await clearSessionCookies();

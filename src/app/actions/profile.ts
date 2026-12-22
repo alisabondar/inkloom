@@ -103,6 +103,7 @@ async function removeFolder(supabase: Awaited<ReturnType<typeof requireUser>>['s
 
 export async function deleteAccountAction() {
   const { supabase, user } = await requireUser();
+  // Deleting the account deletes its generations, which the guests' hourly limit counts.
   if (isDemoUser(user)) return { error: GUEST_LOCKED };
 
   await removeFolder(supabase, 'avatars', user.id);
