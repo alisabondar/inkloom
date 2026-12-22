@@ -43,4 +43,7 @@ test('fonts come from Inkloom itself, not from Google', async ({ page }) => {
   });
   for (const family of ['Fraunces', 'Inter', 'Caveat']) expect(loaded).toContain(family);
   expect(google).toEqual([]);
+  // Next's resized stand-ins would replace our own fallbacks for letters these fonts lack, like Cyrillic.
+  const families = await page.evaluate(() => [...document.fonts].map((font) => font.family));
+  expect(families.filter((family) => family.includes('Fallback'))).toEqual([]);
 });
