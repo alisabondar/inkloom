@@ -51,6 +51,46 @@ body {
   --studio-radius-md: 6px;
   --studio-radius-lg: 12px;
   --studio-ease: cubic-bezier(0.2, 0.9, 0.2, 1);
+
+  /* Color roles: use these where a color carries meaning. */
+  --studio-danger: #b3261e; /* 5.1:1 on the desk, 6.4:1 on paper */
+  --studio-danger-soft: #fde6dd;
+  --studio-success: #0c4f49;
+  --studio-success-soft: #dff4ef;
+  --studio-focus: var(--studio-teal);
+  --studio-field: rgba(255, 255, 255, 0.6);
+  --studio-surface-soft: rgba(255, 253, 248, 0.7);
+  --studio-washi-1: #e7b45c;
+  --studio-washi-2: #7fb9a8;
+  --studio-washi-3: #d97b4a;
+  --studio-washi-4: #9db7c9;
+
+  /* Type, in rem so it follows the browser's font-size setting. */
+  --studio-text-xs: 0.75rem; /* 12px */
+  --studio-text-sm: 0.8125rem; /* 13px */
+  --studio-text-md: 0.875rem; /* 14px */
+  --studio-text-lg: 1rem; /* 16px: also inputs, so iOS Safari doesn't zoom */
+  --studio-title-sm: 1.125rem; /* 18px */
+  --studio-title-md: 1.375rem; /* 22px */
+  --studio-title-lg: 1.75rem; /* 28px */
+  --studio-title-xl: clamp(1.875rem, 5vw, 3.125rem); /* 30 to 50px */
+  --studio-hand-sm: 1rem; /* 16px */
+  --studio-hand-md: 1.25rem; /* 20px */
+  --studio-hand-lg: 1.5rem; /* 24px */
+
+  /* Spacing */
+  --studio-space-1: 4px;
+  --studio-space-2: 8px;
+  --studio-space-3: 12px;
+  --studio-space-4: 16px;
+  --studio-space-5: 20px;
+  --studio-space-6: 24px;
+  --studio-space-7: 32px;
+  --studio-space-8: 48px;
+
+  /* Elevation, beside the existing sheet and card shadows */
+  --studio-shadow-flat: 0 1px 0 rgba(60, 40, 10, 0.12);
+  --studio-shadow-offset: 3px 3px 0 var(--studio-mint);
 }
 
 /* Cold-press paper tooth (same filter as mockup #tooth), used by <Paper>. */
