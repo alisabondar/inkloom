@@ -1,27 +1,23 @@
 import Link from 'next/link';
-import type { ButtonHTMLAttributes } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
 import styles from './studio.module.css';
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'ink' | 'mint' | 'paper';
+interface ButtonLook {
+  /** `ink` is the main action on a page. `danger` is for deleting things. */
+  variant?: 'ink' | 'mint' | 'paper' | 'danger';
   size?: 'sm' | 'md';
-  href?: string;
 }
 
-const variantClass = { ink: styles.ink, mint: styles.mint, paper: styles.paperVariant };
+/** With `href` it's a link and takes link props, so it can't be `disabled`. */
+export type ButtonProps =
+  | (ButtonLook & ButtonHTMLAttributes<HTMLButtonElement> & { href?: undefined })
+  | (ButtonLook & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'type'> & { href: string });
 
-export function Button({ variant = 'ink', size = 'md', href, className, children, type, ...rest }: ButtonProps) {
+const variantClass = { ink: styles.ink, mint: styles.mint, paper: styles.paperVariant, danger: styles.danger };
+
+export function Button({ variant = 'ink', size = 'md', className, ...props }: ButtonProps) {
   const cls = [styles.button, variantClass[variant], styles[size], className].filter(Boolean).join(' ');
-  if (href) {
-    return (
-      <Link href={href} className={cls} aria-label={rest['aria-label']} id={rest.id} style={rest.style}>
-        {children}
-      </Link>
-    );
-  }
-  return (
-    <button type={type ?? 'button'} className={cls} {...rest}>
-      {children}
-    </button>
-  );
+  if (props.href !== undefined) return <Link {...props} className={cls} />;
+  const { type = 'button', ...button } = props;
+  return <button {...button} type={type} className={cls} />;
 }

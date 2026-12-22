@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { PencilSlider, Chip, LayerCard, PaintTin, Button, Tape, Stepper, SnapSlider, nearestStop } from '@/components/studio';
+import { PencilSlider, Chip, LayerCard, PaintTin, Button, Tape, Stepper, SnapSlider, nearestStop, TAPE_COLORS } from '@/components/studio';
 
 describe('studio components', () => {
   it('PencilSlider renders a labelled range and calls onChange', () => {
@@ -47,6 +47,50 @@ describe('studio components', () => {
   it('Button renders a link when href given', () => {
     render(<Button href="/create">Start</Button>);
     expect(screen.getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/create');
+  });
+
+  it('Button passes link props through when it has an href', () => {
+    const onClick = vi.fn((e: React.MouseEvent) => e.preventDefault());
+    render(<Button href="/create" onClick={onClick} aria-describedby="why">Start</Button>);
+    const link = screen.getByRole('link', { name: 'Start' });
+    fireEvent.click(link);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(link).toHaveAttribute('aria-describedby', 'why');
+  });
+
+  it('Button refuses disabled on a link', () => {
+    // @ts-expect-error a link can't be disabled
+    render(<Button href="/create" disabled>Start</Button>);
+  });
+
+  it('Button has a danger variant', () => {
+    render(<Button variant="danger">Delete</Button>);
+    expect(screen.getByRole('button', { name: 'Delete' }).className).toMatch(/danger/);
+  });
+
+  it('Chip without active is a plain button', () => {
+    render(<Chip>+ simple bold shapes</Chip>);
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-pressed');
+  });
+
+  it('Chip with an href is a link that can be the current one', () => {
+    render(<><Chip href="/gallery" active>All</Chip><Chip href="/gallery?medium=pencil">Pencil</Chip></>);
+    expect(screen.getByRole('link', { name: 'All' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'All' })).not.toHaveAttribute('aria-pressed');
+    expect(screen.getByRole('link', { name: 'Pencil' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('PaintTin without onSelect is one labelled picture, not buttons', () => {
+    const colors = [{ hex: '#ff0000', name: 'Cadmium red' }, { hex: '#0000ff', name: 'Ultramarine' }];
+    const { rerender } = render(<PaintTin label="2 paints" colors={colors} />);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByRole('img', { name: '2 paints: Cadmium red, Ultramarine' })).toBeInTheDocument();
+    rerender(<PaintTin colors={colors} />);
+    expect(screen.getByRole('img', { name: 'Palette: Cadmium red, Ultramarine' })).toBeInTheDocument();
+  });
+
+  it('exports the four default tape colors as tokens', () => {
+    expect(TAPE_COLORS).toEqual([1, 2, 3, 4].map((n) => `var(--studio-washi-${n})`));
   });
 
   it('Tape can be tinted and made small', () => {

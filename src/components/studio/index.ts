@@ -1,5 +1,5 @@
 export { Paper, type PaperProps } from './Paper';
-export { Tape, type TapeProps } from './Tape';
+export { Tape, TAPE_COLORS, type TapeProps } from './Tape';
 export { Button, type ButtonProps } from './Button';
 export { Chip, type ChipProps } from './Chip';
 export { PencilSlider, type PencilSliderProps } from './PencilSlider';

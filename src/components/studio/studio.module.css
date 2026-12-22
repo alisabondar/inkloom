@@ -66,11 +66,13 @@
 /* studio-allow: the mint button's painted gradient and shadow */
 .mint { background: linear-gradient(160deg, #9be6da, var(--studio-mint) 55%, #4fc2b2); color: var(--studio-ink); box-shadow: 0 1px 0 rgba(60,40,10,.18), 0 8px 14px -8px color-mix(in srgb, var(--studio-teal) 60%, transparent); }
 .paperVariant { background: var(--studio-paper); color: var(--studio-ink); box-shadow: inset 0 0 0 1.5px var(--studio-ink-soft), var(--studio-shadow-flat); }
+.danger { background: var(--studio-paper); color: var(--studio-danger); box-shadow: inset 0 0 0 1.5px var(--studio-danger), var(--studio-shadow-flat); }
 
 .chip {
   font-family: var(--studio-font-body); font-size: var(--studio-text-sm); font-weight: 600;
-  color: var(--studio-ink-soft); padding: 8px 12px; border: 0; border-radius: var(--studio-radius-sm);
+  display: inline-block; color: var(--studio-ink-soft); padding: 8px 12px; border: 0; border-radius: var(--studio-radius-sm);
   background: var(--studio-surface-soft); box-shadow: var(--studio-shadow-flat); cursor: pointer;
+  text-decoration: none;
 }
 .chipActive { background: var(--studio-ink); color: var(--studio-paper); box-shadow: 2px 2px 0 var(--studio-mint); }
 
@@ -115,10 +117,11 @@
 }
 .pans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pan {
-  height: 36px; border: 0; border-radius: 4px; padding: 0; cursor: pointer;
+  display: block; height: 36px; border: 0; border-radius: 4px; padding: 0;
   background: radial-gradient(ellipse at 40% 35%, rgba(255,255,255,.35), transparent 45%), radial-gradient(ellipse at 60% 70%, rgba(0,0,0,.22), transparent 55%), var(--c);
   box-shadow: inset 0 0 0 3px #e9e6df, inset 0 2px 5px rgba(0,0,0,.4);
 }
+button.pan { cursor: pointer; }
 .tinLabel { font-family: var(--studio-font-hand); color: #e9e6df; font-size: var(--studio-hand-md); margin-top: 8px; text-align: center; }
 /* studio-allow-end */
 
@@ -127,7 +130,7 @@
   .button, .chip, .layer, .pan { transition: transform .15s var(--studio-ease), box-shadow .15s var(--studio-ease), background .15s; }
   .button:hover:not(:disabled) { transform: translate(-1px, -1px); }
   .ink:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--studio-mint); }
-  .pan:hover { transform: translateY(-1px); }
+  button.pan:hover { transform: translateY(-1px); }
   .dab { transition: left .08s linear; }
 }
 @media (prefers-reduced-motion: reduce) {
