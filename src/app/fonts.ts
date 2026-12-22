@@ -7,7 +7,7 @@ import { Caveat, Fraunces, Inter } from 'next/font/google';
 // home page's main image on slow phones (1.8s to 3.2s in Lighthouse with a throttled network).
 //
 // adjustFontFallback is off because it slips a resized Times or Arial in front of our own fallbacks,
-// and that is what letters missing from Fraunces and Caveat (Cyrillic, for example) would use.
+// and that is what letters missing from a font (Cyrillic in Fraunces, for example) would use.
 const fraunces = Fraunces({
   weight: 'variable',
   style: ['normal', 'italic'],

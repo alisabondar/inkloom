@@ -1,4 +1,5 @@
-# Makes the approved screenshots that e2e/screenshots.spec.ts compares against. They have to come from
+# Makes the approved screenshots for e2e/screenshots.spec.ts, which arrives with the component page;
+# until then this makes no images. They have to come from
 # Linux, because fonts render differently on a Mac. Start it by hand from the Actions tab on your
 # branch, download the "approved-screenshots" artifact, look at every image, and commit them to
 # e2e/__screenshots__/. This workflow never commits or pushes.

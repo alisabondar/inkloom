@@ -29,7 +29,7 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Studio check
-        # Fails when new hard-coded colors, font sizes or raw form controls appear.
+        # Fails when the number of hard-coded colors, font sizes or raw form controls goes up.
         run: npm run check:studio
       - name: Type check
         # next-env.d.ts (image and route types) is generated, not committed.

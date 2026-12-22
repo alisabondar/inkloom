@@ -61,7 +61,7 @@ flowchart LR
 
 - **Unit and component tests (Vitest, React Testing Library):** validation, every processing step, provider ordering and fallback, the rate limit, the plan builder, the create flow, the concepts page and the workspace.
 - **End-to-end smoke tests (Playwright):** run against a production build with no backend, covering the home page, the signed-out create flow, protected routes and 404s.
-- **CI (GitHub Actions):** lint, type check, unit tests, then a production build with the end-to-end tests, on every push and pull request. No secrets are needed.
+- **CI (GitHub Actions):** lint, a check that hard-coded styling doesn't increase, type check, unit tests, then a production build with the end-to-end tests, on every push and pull request. No secrets are needed.
 - **Lighthouse** (production build):
 
   | Home page | Performance | Accessibility | Best practices | SEO |
