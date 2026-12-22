@@ -10,3 +10,6 @@ export { PaintTin, type PaintTinProps } from './PaintTin';
 export { SnapSlider, nearestStop, type SnapSliderProps, type SnapStop } from './SnapSlider';
 export { Stepper, type StepperProps } from './Stepper';
 export { CopyButton, type CopyButtonProps } from './CopyButton';
+export { Field, Textarea, Select, type FieldProps, type TextareaProps, type SelectProps } from './Field';
+export { Alert, type AlertProps } from './Alert';
+export { TextButton, type TextButtonProps } from './TextButton';
