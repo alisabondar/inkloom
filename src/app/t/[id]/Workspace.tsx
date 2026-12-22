@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Chip, CopyButton, HandNote, LayerCard, PaintTin, Paper, SnapSlider, Stepper, Tape, type SnapStop } from '@/components/studio';
 import { lineArt, settingsForDifficulty, SKETCH_WEIGHT, type Difficulty, type RasterImage } from '@/lib/processing';
+import { loadRaster, rasterToCanvas, rasterToUrl } from '@/lib/processing/canvas';
 import { buildProjectPlan, fabricColor, formatMinutes, MEDIUMS, planAsText } from '@/lib/plan';
 import { formatSize, SIZES } from '@/lib/sizes';
 import { copyText, shoppingListText, shoppingPalette, type ShoppingColor } from '@/lib/shopping';
@@ -15,7 +16,6 @@ import { processAll, type ProcessParams, type ProcessResult, type WorkerRequest,
 import styles from './Workspace.module.css';
 import { signOutAction } from '@/app/actions/auth';
 
-const MAX_SIDE = 1024;
 const SAVE_DELAY = 800;
 const PROCESS_DELAY = 120;
 const SINGLE_TOOL_MEDIUMS = ['pencil', 'tattoo'];
@@ -82,39 +82,6 @@ export function initialSettings(template: Pick<TemplateCard, 'settings' | 'diffi
 function legacyLayers(layers: Record<string, boolean>): Record<WorkspaceLayer, boolean> {
   const { colour, ...rest } = layers;
   return { ...rest, color: rest.color || Boolean(colour) } as Record<WorkspaceLayer, boolean>;
-}
-
-function rasterToCanvas(img: RasterImage): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = img.width;
-  canvas.height = img.height;
-  const ctx = canvas.getContext('2d');
-  ctx?.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
-  return canvas;
-}
-
-const rasterToUrl = (img: RasterImage) => rasterToCanvas(img).toDataURL('image/png');
-
-function loadRaster(src: string): Promise<{ raster: RasterImage; url: string }> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.onload = () => {
-      const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
-      const width = Math.max(1, Math.round(image.naturalWidth * scale));
-      const height = Math.max(1, Math.round(image.naturalHeight * scale));
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return reject(new Error('Canvas unavailable'));
-      ctx.drawImage(image, 0, 0, width, height);
-      const { data } = ctx.getImageData(0, 0, width, height);
-      resolve({ raster: { width, height, data }, url: canvas.toDataURL('image/png') });
-    };
-    image.onerror = () => reject(new Error('Could not load the concept image'));
-    image.src = src;
-  });
 }
 
 function slugify(title: string) {

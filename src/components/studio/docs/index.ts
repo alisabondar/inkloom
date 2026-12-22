@@ -264,7 +264,7 @@ export const DOCS: Record<string, ComponentDoc> = {
 
   StudioBackground: {
     useFor: 'The desk under every page. The site layout already adds it.',
-    notFor: 'Use inside a page; it would draw the desk twice.',
+    notFor: 'Anything inside a page; it would draw the desk twice.',
     access: 'The window light lets clicks through and is skipped by screen readers.',
     example: '<StudioBackground light>{page}</StudioBackground>',
     props: { light: { type: 'boolean', note: 'Soft window light across the desk' } },

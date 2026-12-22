@@ -47,3 +47,20 @@ test('fonts come from Inkloom itself, not from Google', async ({ page }) => {
   const families = await page.evaluate(() => [...document.fonts].map((font) => font.family));
   expect(families.filter((family) => family.includes('Fallback'))).toEqual([]);
 });
+
+test('the design system page works on a phone, with live components', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/studio');
+  await expect(page.getByRole('heading', { level: 1, name: 'Studio Table' })).toBeVisible();
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  await expect(page.locator('[data-ready=true]')).toBeVisible();
+  // Read from the live tokens, so it only appears once the page is running in the browser.
+  await expect(page.getByText('5.0:1 on desk')).toBeVisible();
+
+  const stepper = page.locator('#c-stepper');
+  await stepper.getByRole('button', { name: 'Increase grid' }).click();
+  await expect(stepper.getByRole('group', { name: 'Grid' })).toContainText('3×3');
+
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sideways).toBe(0);
+});
