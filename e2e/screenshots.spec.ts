@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 // system and the approved images come from Linux, so other systems skip this.
 // To approve a change, run .github/workflows/update-screenshots.yml, look at the images and commit them.
 test.skip(process.platform !== 'linux', 'The approved images are made on Linux');
+test.describe.configure({ timeout: 60_000 });
 
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
 const PAGES = {
@@ -44,6 +45,8 @@ for (const [name, path] of Object.entries(PAGES)) {
         maxDiffPixels: 100,
         // The default, 0.2, lets one dark blue pass for another.
         threshold: 0.02,
+        // /studio is very tall, and GitHub's machines need more than the usual 5 seconds for it.
+        timeout: 20_000,
       });
     });
   }
