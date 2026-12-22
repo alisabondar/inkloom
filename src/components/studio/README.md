@@ -1,0 +1,38 @@
+# Studio Table
+
+Inkloom's design system: the tokens in [`globals.css`](../../styles/globals.css) and the components in this folder. The `/studio` page shows them all, live, with when to use each one. That page is built from [`docs/index.ts`](docs/index.ts).
+
+## Principles
+
+1. Text is never tilted.
+2. Paper and tape are decoration, never controls.
+3. Color never carries meaning on its own.
+
+## When to add a component
+
+Add one when it's used in two places, or when it's a standard control such as a field or a set of tabs. Otherwise build it in the page, with tokens.
+
+## Checklist
+
+- [ ] **Tokens:** every color and font size is a `--studio-` token. A real exception needs a `studio-allow: <reason>` comment.
+- [ ] **Keyboard:** it works without a mouse, and shows the focus ring.
+- [ ] **Screen readers:** it has a name, and says its state only when it has one.
+- [ ] **Tests:** in `__tests__`, for what it does and how it's announced.
+- [ ] **Docs:** an entry in `docs/index.ts` and a demo in `src/app/studio/Demos.tsx`. The type check and tests fail without them.
+- [ ] **Changelog:** a line in [`CHANGELOG.md`](CHANGELOG.md), and a new version in `version.ts`.
+
+## Checks
+
+| Command | Fails when |
+|---|---|
+| `npm run check:studio` | There are more hard-coded colors, font sizes or one-off controls than before |
+| `npm run typecheck` | A prop and its docs disagree |
+| `npm test -- --run` | Text contrast is below 4.5:1, or a component has no docs or demo |
+
+After a cleanup, `npm run check:studio -- --write-baseline` saves the lower limits. It never raises them.
+
+## Removing something
+
+1. Mark it `@deprecated` and name its replacement.
+2. Keep it for one minor version.
+3. Remove it in the next major version.
