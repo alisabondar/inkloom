@@ -7,8 +7,11 @@ test.skip(process.platform !== 'linux', 'The approved images are made on Linux')
 test.describe.configure({ timeout: 60_000 });
 
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
+// Chromium leaves an image blank below this height, so /studio is taken in two parts.
+const TALLEST = 16_384;
 const PAGES = {
-  studio: '/studio',
+  'studio-1': '/studio',
+  'studio-2': '/studio',
   home: '/',
   gallery: '/gallery',
   'gallery-filtered': '/gallery?medium=pencil',
@@ -17,13 +20,19 @@ const PAGES = {
   create: '/create',
 };
 
+const HIDE: Record<string, string> = {
+  'studio-1': 'article:nth-of-type(n + 12), section[aria-labelledby=maintained]',
+  'studio-2': 'article:nth-of-type(-n + 11), section:first-of-type, section[aria-labelledby=foundations]',
+};
+
 for (const [name, path] of Object.entries(PAGES)) {
   for (const [device, viewport] of Object.entries(VIEWPORTS)) {
     test(`${name} looks as approved on ${device}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(path);
-      if (name === 'studio') await expect(page.locator('[data-ready=true]')).toBeVisible();
+      if (path === '/studio') await expect(page.locator('[data-ready=true]')).toBeVisible();
+      if (HIDE[name]) await page.addStyleTag({ content: `:is(${HIDE[name]}) { display: none !important; }` });
 
       const yearFound = await page.evaluate(async () => {
         // Lazy images only load once they are near the viewport.
@@ -39,13 +48,16 @@ for (const [name, path] of Object.entries(PAGES)) {
       });
       expect(yearFound, 'the footer year, which has to be replaced').toBe(true);
 
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      expect(height, 'page height, which Chromium can only draw up to a limit').toBeLessThan(TALLEST);
+
       await expect(page).toHaveScreenshot(`${name}-${device}.png`, {
         fullPage: true,
         animations: 'disabled',
         maxDiffPixels: 100,
         // The default, 0.2, lets one dark blue pass for another.
         threshold: 0.02,
-        // /studio is very tall, and GitHub's machines need more than the usual 5 seconds for it.
+        // /studio is tall, and GitHub's machines need more than the usual 5 seconds for it.
         timeout: 20_000,
       });
     });
