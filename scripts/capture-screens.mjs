@@ -54,13 +54,14 @@ let missingTemplate = false;
 async function captureAll([device, viewport]) {
   const context = await browser.newContext({ viewport, reducedMotion: "reduce", colorScheme: "light" });
   const page = await context.newPage();
-  // The footer prints the year, so every run sees the same date.
-  await page.clock.setFixedTime(new Date("2026-06-01T12:00:00"));
 
   const shoot = async (name) => {
     // The dev server's badge isn't part of the screen.
     await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
     await page.evaluate(async () => {
+      // The server prints the year in the footer; pin it so sets taken in different years match.
+      const year = document.querySelector("footer span");
+      if (year) year.textContent = year.textContent.replace(/© \d{4}/, "© 2026");
       // Lazy images only load once they are near the viewport.
       document.querySelectorAll("img[loading=lazy]").forEach((img) => { img.loading = "eager"; });
       await document.fonts.ready;
