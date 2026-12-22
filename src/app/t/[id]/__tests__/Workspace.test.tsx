@@ -88,6 +88,15 @@ describe('Workspace', () => {
     vi.useRealTimers();
   });
 
+  it('saves the chosen starting point, so it is still selected after a reload', async () => {
+    vi.useFakeTimers();
+    render(<Workspace template={template} isOwner />);
+    fireEvent.click(screen.getByRole('button', { name: /detailed/i }));
+    await act(async () => { vi.advanceTimersByTime(900); });
+    expect(actions.updateWorkspaceSettingsAction).toHaveBeenLastCalledWith(expect.objectContaining({ difficulty: 'advanced' }));
+    vi.useRealTimers();
+  });
+
   it('snaps line detail to its named stops', () => {
     render(<Workspace template={template} isOwner />);
     openFineTune();

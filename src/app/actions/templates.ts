@@ -45,7 +45,7 @@ export async function updateWorkspaceSettingsAction(input: Record<string, unknow
   const parsed = workspaceSettingsSchema(input);
   if (!parsed.ok) return { fieldErrors: parsed.fieldErrors };
   const { supabase } = await requireUser();
-  const { id, layers, size, ...numbers } = parsed.data;
+  const { id, layers, size, difficulty, ...numbers } = parsed.data;
 
   let layerState: WorkspaceSettings['layers'] = {};
   try {
@@ -56,7 +56,8 @@ export async function updateWorkspaceSettingsAction(input: Record<string, unknow
   }
 
   const settings: WorkspaceSettings = { ...numbers, ...(size == null ? {} : { size }), layers: layerState };
-  const { error } = await supabase.from('templates').update({ settings }).eq('id', id);
+  // The starting point is the template's difficulty, which the gallery filters on, so it has its own column.
+  const { error } = await supabase.from('templates').update({ settings, ...(difficulty ? { difficulty } : {}) }).eq('id', id);
   return error ? { error: 'Could not save settings' } : { ok: true };
 }
 

@@ -278,12 +278,13 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
         paletteSize: settings.paletteSize,
         gridSize: settings.gridSize,
         size: settings.size,
+        difficulty,
         layers: JSON.stringify(settings.layers),
       }).catch(() => ({ ok: false, error: 'Could not save' }));
       setSaveNote(res.ok ? 'saved ✓' : res.error ?? 'not saved');
     }, SAVE_DELAY);
     return () => window.clearTimeout(timer);
-  }, [settings, isOwner, template.id]);
+  }, [settings, difficulty, isOwner, template.id]);
 
   const update = (patch: Partial<Settings>) => {
     dirty.current = true;

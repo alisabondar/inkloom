@@ -174,5 +174,6 @@ export const workspaceSettingsSchema = object({
   paletteSize: number({ min: 3, max: 16, integer: true, label: 'Palette size' }),
   gridSize: number({ min: 0, max: 12, integer: true, label: 'Grid' }),
   size: optional(number({ min: MIN_SIZE, max: MAX_SIZE, label: 'Size' })),
+  difficulty: optional(oneOf(DIFFICULTIES, 'Difficulty')),
   layers: string({ label: 'Layers', max: 500 }),
 });
