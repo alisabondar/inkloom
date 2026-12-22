@@ -50,3 +50,6 @@ settings.json
 # playwright
 /test-results/
 /playwright-report/
+
+# before and after screenshots (scripts/capture-screens.mjs)
+/shots/studio-table/
