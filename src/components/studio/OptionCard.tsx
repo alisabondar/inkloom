@@ -23,7 +23,6 @@ const layoutClass: Record<Layout, string> = { text: styles.optionText, compact: 
 /** `tabIndex` is only set for a card in a radio group, where one card holds the tab stop. */
 function Card({ title, description, image, children, layout = 'text', selected, onSelect, 'aria-label': ariaLabel, tabIndex }: OptionCardProps & { tabIndex?: number }) {
   const state = tabIndex === undefined ? { 'aria-pressed': selected } : { role: 'radio', 'aria-checked': selected, tabIndex };
-  const tick = selected && layout !== 'compact';
   return (
     <button
       type="button"
@@ -32,10 +31,10 @@ function Card({ title, description, image, children, layout = 'text', selected, 
       onClick={onSelect}
       className={[styles.option, layoutClass[layout], selected && styles.optionSelected].filter(Boolean).join(' ')}
     >
-      {tick && layout === 'text' && <span className={styles.optionTick} aria-hidden="true">✓</span>}
+      {selected && layout !== 'picture' && <span className={styles.optionTick} aria-hidden="true">✓</span>}
       {image && <span className={styles.optionImage}>{image}</span>}
       <span className={styles.optionTitle}>
-        {tick && layout === 'picture' && <span aria-hidden="true">✓ </span>}
+        {selected && layout === 'picture' && <span aria-hidden="true">✓ </span>}
         {title}
       </span>
       {description && <span className={styles.optionDescription}>{description}</span>}

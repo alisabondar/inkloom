@@ -18,6 +18,8 @@ const panelId = (tabs: string, tab: string) => `${tabs}-panel-${tab}`;
 
 /** The row of tabs. Give each tab a TabPanel, which can be anywhere else on the page. */
 export function Tabs({ id, label, tabs, value, onChange, className }: TabsProps) {
+  // With no match, the first tab keeps the set reachable from the keyboard.
+  const tabStop = Math.max(0, tabs.findIndex((tab) => tab.id === value));
   return (
     <div
       role="tablist"
@@ -28,7 +30,7 @@ export function Tabs({ id, label, tabs, value, onChange, className }: TabsProps)
         if (next !== null) onChange(tabs[next].id);
       }}
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const selected = tab.id === value;
         return (
           <button
@@ -38,7 +40,7 @@ export function Tabs({ id, label, tabs, value, onChange, className }: TabsProps)
             id={tabId(id, tab.id)}
             aria-selected={selected}
             aria-controls={panelId(id, tab.id)}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={index === tabStop ? 0 : -1}
             onClick={() => onChange(tab.id)}
             className={[styles.chip, selected && styles.chipActive].filter(Boolean).join(' ')}
           >

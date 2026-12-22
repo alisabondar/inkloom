@@ -26,7 +26,7 @@ Add one when it's used in two places, or when it's a standard control such as a 
 | Command | Fails when |
 |---|---|
 | `npm run check:studio` | There are more hard-coded colors, font sizes or one-off controls than before |
-| `npm run typecheck` | A prop and its docs disagree |
+| `npm run typecheck` | A prop is added, renamed or removed and its docs aren't. It doesn't check the values a doc lists |
 | `npm run test:e2e` | `/studio` has an accessibility violation, or text whose contrast can't be checked |
 | `npm test -- --run` | Text contrast is below 4.5:1, or a component has no docs or demo |
 

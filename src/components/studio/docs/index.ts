@@ -3,22 +3,24 @@ import type {
   PaintTinProps, PaperProps, PencilSliderProps, SelectProps, SnapSliderProps, StepperProps, StudioBackgroundProps, TabPanelProps,
   TabsProps, TapeProps, TextareaProps, TextButtonProps,
 } from '..';
-import type { ButtonAttributes, ComponentDoc, ElementAttributes, InputAttributes, SelectAttributes, TextareaAttributes } from './types';
+import type { FieldText } from '../Field';
+import type { ButtonAttributes, ComponentDoc, ElementAttributes, InputAttributes, PropDoc, SelectAttributes, TextareaAttributes } from './types';
 
+// Shared by several entries. TypeScript doesn't look for leftover props in a spread, so they're checked here.
 const FIELD_TEXT = {
   label: { type: 'string', note: 'Always visible' },
   hint: { type: 'string', note: 'Hidden while there is an error' },
   error: { type: 'string' },
   optional: { type: 'boolean', note: 'Adds "(optional)" to the label' },
   announceError: { type: 'boolean', note: 'Reads the error out at once. Leave off when the form moves focus to the field' },
-};
+} satisfies Record<keyof FieldText, PropDoc>;
 
 const SLIDER = {
   label: { type: 'string' },
   value: { type: 'number' },
   onChange: { type: '(value) => void' },
   color: { type: 'string', note: 'The paint splat. Teal by default' },
-};
+} satisfies { [K in keyof SnapSliderProps & keyof PencilSliderProps]?: PropDoc };
 
 /** One entry per component, in the order /studio shows them. */
 export const DOCS: Record<string, ComponentDoc> = {
@@ -129,7 +131,7 @@ export const DOCS: Record<string, ComponentDoc> = {
     props: {
       label: { type: 'string', note: 'Names the group' },
       kind: { type: 'radio | toggle' },
-      options: { type: '{ id, title, description, image }[]' },
+      options: { type: '{ id, title, description, image, children }[]', note: 'The same as OptionCard' },
       value: { type: 'string | null' },
       onChange: { type: '(id) => void' },
       layout: { type: 'text | compact | picture' },
@@ -146,6 +148,7 @@ export const DOCS: Record<string, ComponentDoc> = {
       title: { type: 'string' },
       description: { type: 'string' },
       image: { type: 'ReactNode' },
+      children: { type: 'ReactNode', note: 'Anything else on the card' },
       layout: { type: 'text | compact | picture' },
       selected: { type: 'boolean' },
       onSelect: { type: '() => void' },

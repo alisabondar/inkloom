@@ -1,7 +1,7 @@
 .page { max-width: 1200px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px) 24px; }
 .title { font: 800 var(--studio-title-xl)/1.04 var(--studio-font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1; letter-spacing: -0.02em; }
 .heading { font: 700 var(--studio-title-lg)/1.15 var(--studio-font-display); font-variation-settings: 'SOFT' 100; margin: 64px 0 6px; }
-.subheading { font: 700 var(--studio-title-md)/1.2 var(--studio-font-display); font-variation-settings: 'SOFT' 100; }
+.subheading { font: 700 var(--studio-title-md)/1.2 var(--studio-font-display); font-variation-settings: 'SOFT' 100; overflow-wrap: anywhere; }
 .lead { color: var(--studio-ink-soft); max-width: 62ch; font-size: var(--studio-text-lg); line-height: 1.5; }
 .note { font-size: var(--studio-text-sm); color: var(--studio-muted); margin-top: var(--studio-space-3); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--studio-space-3); }

@@ -27,3 +27,24 @@ test('the scan still catches unreadable text on the desk, on paper and in the he
   const { violations } = await scan(page);
   expect(violations.filter((violation) => violation.startsWith('color-contrast'))).toHaveLength(3);
 });
+
+test('the selected tab, chip and card stand out in Windows high contrast', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/studio');
+  // Ignores transparency: here it's white on white, so it can't be seen.
+  const look = (demo: string, name: string) => page.locator(demo).getByText(name, { exact: true }).first().evaluate((text) => {
+    const style = getComputedStyle(text.closest('button, a')!);
+    return { background: style.backgroundColor.match(/\d+/g)!.slice(0, 3).join(), border: style.borderTopWidth };
+  });
+  expect(await look('#c-tabs', 'Sheet'), 'tab').not.toEqual(await look('#c-tabs', 'Plan'));
+  expect(await look('#c-chip', 'All mediums'), 'chip').not.toEqual(await look('#c-chip', 'Watercolor'));
+  expect(await look('#c-optiongroup', 'Balanced'), 'card').not.toEqual(await look('#c-optiongroup', 'Simple'));
+});
+
+test('/studio fits a phone with text at twice the size', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.phone);
+  await page.goto('/studio');
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sideways).toBe(0);
+});

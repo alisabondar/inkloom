@@ -67,7 +67,7 @@ const CHECKS = [
   'Text contrast of at least 4.5:1',
   'No accessibility violations on this page, at desktop or phone width',
   'Every component has an entry and a live demo on this page',
-  'Every prop is documented under its current name',
+  'Every prop a component adds is documented under its current name',
 ];
 
 const anchor = (name: string) => `c-${name.toLowerCase()}`;

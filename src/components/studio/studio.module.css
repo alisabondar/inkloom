@@ -229,6 +229,8 @@ button.pan { cursor: pointer; }
 .optionCompact .optionImage { aspect-ratio: 4 / 3; overflow: hidden; margin-bottom: var(--studio-space-1); border-radius: 2px; }
 .optionCompact .optionTitle { font-weight: 700; font-size: var(--studio-text-sm); }
 .optionCompact .optionDescription { font-size: var(--studio-text-xs); line-height: 1.2; color: var(--studio-muted); }
+/* Hangs off the corner, so it never covers the name or the picture. */
+.optionCompact .optionTick { top: -10px; right: -8px; padding: 3px 4px; border-radius: 50%; background: var(--studio-paper); box-shadow: 0 0 0 1.5px var(--studio-teal); font-size: var(--studio-hand-sm); }
 .optionCompact.optionSelected { border-color: var(--studio-teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-teal) 16%, transparent); }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -238,3 +240,9 @@ button.pan { cursor: pointer; }
 
 /* Tabs look like chips */
 .tabs { display: flex; flex-wrap: wrap; gap: var(--studio-space-2); }
+
+/* Windows high contrast replaces our colors and drops shadows, so what's selected needs its own look. */
+@media (forced-colors: active) {
+  .chipActive { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .optionSelected, .optionCompact.optionSelected { border: 3px solid Highlight; }
+}

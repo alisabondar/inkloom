@@ -84,3 +84,10 @@ describe('OptionCard on its own', () => {
     expect(onSelect).toHaveBeenCalledOnce();
   });
 });
+
+it.each(['text', 'compact', 'picture'] as const)('shows a tick, not only a color, on the chosen %s card', (layout) => {
+  const { rerender } = render(<OptionCard title="Pencil" layout={layout} selected onSelect={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Pencil' })).toHaveTextContent('✓');
+  rerender(<OptionCard title="Pencil" layout={layout} selected={false} onSelect={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Pencil' })).not.toHaveTextContent('✓');
+});

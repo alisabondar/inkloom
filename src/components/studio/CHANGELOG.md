@@ -27,3 +27,4 @@ The first documented version. The components are ready; most screens still have 
 **Fixed**
 
 - `Chip` no longer announces "not pressed" for actions that can't be on.
+- An active `Chip` stands out in Windows high contrast mode. It used to look like the others.

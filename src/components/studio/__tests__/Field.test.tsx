@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Field, Select, Textarea } from '@/components/studio';
 
-interface Common { label: string; hint?: string; error?: string; announceError?: boolean; id?: string }
+interface Common { label: string; hint?: string; error?: string; announceError?: boolean; id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }
 
 describe.each<[string, (props: Common) => ReactElement]>([
   ['Field', (props) => <Field {...props} />],
@@ -14,6 +14,18 @@ describe.each<[string, (props: Common) => ReactElement]>([
     render(make({ label: 'Medium', hint: 'You can change it later' }));
     expect(screen.getByLabelText('Medium')).toHaveAccessibleDescription('You can change it later');
     expect(screen.getByLabelText('Medium')).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it('keeps a description from outside, after its own', () => {
+    render(<><p id="count">12 of 80</p>{make({ label: 'Medium', error: 'Choose one', 'aria-describedby': 'count' })}</>);
+    expect(screen.getByLabelText('Medium')).toHaveAccessibleDescription('Choose one 12 of 80');
+  });
+
+  it('can be marked invalid from outside, but an error always wins', () => {
+    const { rerender } = render(make({ label: 'Medium', 'aria-invalid': true }));
+    expect(screen.getByLabelText('Medium')).toHaveAttribute('aria-invalid', 'true');
+    rerender(make({ label: 'Medium', error: 'Choose one', 'aria-invalid': false }));
+    expect(screen.getByLabelText('Medium')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('has no description when there is nothing to say', () => {

@@ -66,4 +66,15 @@ describe('Tabs', () => {
     const ids = [...container.querySelectorAll('[id]')].map((element) => element.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it('can be reached with Tab when the value matches no tab', () => {
+    render(<Tabs id="view" label="Workspace view" tabs={TABS} value="gone" onChange={() => {}} />);
+    expect(screen.getAllByRole('tab').map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
+  });
+
+  it.each(['altKey', 'ctrlKey', 'metaKey'])('leaves arrows with %s to the browser', (key) => {
+    render(<Harness />);
+    fireEvent.keyDown(selected(), { key: 'ArrowRight', [key]: true });
+    expect(selected()).toHaveTextContent('Sheet');
+  });
 });
