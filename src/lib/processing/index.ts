@@ -1,6 +1,7 @@
 export { createRaster, toGrayscale, type RasterImage } from './raster';
 export { lineArt, type LineArtOptions } from './lineArt';
 export { valueStudy } from './valueStudy';
+export { traceLines, type TracedLine } from './trace';
 export { extractPalette, quantizeToPalette, type PaletteColor } from './palette';
 export { regionOutlines, countRegions } from './regions';
 export { nameColor, toLab } from './colorNames';
