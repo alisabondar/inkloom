@@ -14,6 +14,23 @@ export function rasterToCanvas(img: RasterImage): HTMLCanvasElement {
 
 export const rasterToUrl = (img: RasterImage) => rasterToCanvas(img).toDataURL('image/png');
 
+/** Draws the lines between `cells` by `cells` squares, see-through so the drawing shows under them. */
+export function drawGrid(ctx: CanvasRenderingContext2D, { width, height, cells, color }: { width: number; height: number; cells: number; color: string }) {
+  const opacity = ctx.globalAlpha;
+  ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1, width / 600);
+  ctx.beginPath();
+  for (let i = 1; i < cells; i++) {
+    const x = (width * i) / cells;
+    const y = (height * i) / cells;
+    ctx.moveTo(x, 0); ctx.lineTo(x, height);
+    ctx.moveTo(0, y); ctx.lineTo(width, y);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = opacity;
+}
+
 /** Draws an image to a canvas, no larger than 1024px on its longest side, and reads its pixels. */
 export function loadRaster(src: string): Promise<{ raster: RasterImage; url: string }> {
   return new Promise((resolve, reject) => {

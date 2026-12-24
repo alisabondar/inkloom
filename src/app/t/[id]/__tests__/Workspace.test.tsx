@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { TemplateCard } from '@/lib/db/queries';
 import { DIFFICULTY_PRESETS } from '@/lib/processing';
 
@@ -145,5 +146,52 @@ describe('Workspace', () => {
     render(<Workspace template={{ ...template, medium: 'embroidery' }} isOwner />);
     expect(screen.getByRole('heading', { name: 'Threads' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Paints' })).toBeNull();
+  });
+
+  it('moves between Sheet and Plan with the arrow keys', async () => {
+    render(<Workspace template={template} isOwner />);
+    const sheet = screen.getByRole('tab', { name: 'Sheet' });
+    expect(sheet).not.toHaveAttribute('aria-pressed');
+    expect(screen.getByRole('tabpanel', { name: 'Sheet' })).toBeInTheDocument();
+    sheet.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Plan' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: 'Plan' })).toHaveTextContent('Materials');
+  });
+
+  it('has no main of its own, because the layout has one', () => {
+    render(<Workspace template={template} isOwner />);
+    expect(screen.queryByRole('main')).toBeNull();
+  });
+
+  it('does not apply a starting point when you press an arrow key', async () => {
+    render(<Workspace template={template} isOwner />);
+    screen.getByRole('button', { name: /simple/i }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: /simple/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('keeps a space for each starting point picture before it loads', () => {
+    render(<Workspace template={template} isOwner />);
+    expect(screen.getAllByTestId('preset-picture')).toHaveLength(3);
+  });
+
+  // Assistive technology ignores everything inside an image.
+  it('shows a load error outside the sheet image', () => {
+    render(<Workspace template={template} isOwner />);
+    const message = screen.getByRole('alert');
+    expect(message).toHaveTextContent('This template has no concept image.');
+    expect(message.closest('[role=img]')).toBeNull();
+  });
+
+  it('says why a template could not be deleted, beside the button', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    actions.deleteTemplateAction.mockResolvedValue({ error: 'Could not delete' });
+    render(<Workspace template={template} isOwner />);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const message = await within(screen.getByTestId('owner-controls')).findByRole('alert');
+    expect(message).toHaveTextContent('Could not delete');
+    expect(message.className).toMatch(/alertDanger/);
+    confirm.mockRestore();
   });
 });

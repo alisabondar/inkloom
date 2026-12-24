@@ -64,3 +64,15 @@ test('the design system page works on a phone, with live components', async ({ p
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sideways).toBe(0);
 });
+
+test('option cards in a row line up, even when one has more text', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/studio');
+  const cards = page.getByRole('group', { name: 'Starting point' }).getByRole('button');
+  const tops = await cards.evaluateAll((buttons) => buttons.map((button) => {
+    const title = [...button.querySelectorAll('span')].find((span) => /^(Simple|Balanced|Detailed)$/.test(span.textContent ?? ''))!;
+    return Math.round(title.getBoundingClientRect().top);
+  }));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size, `title tops: ${tops}`).toBe(1);
+});

@@ -210,9 +210,11 @@ button.pan { cursor: pointer; }
 /* OptionCard and OptionGroup */
 .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 18px; }
 .optionsCompact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--studio-space-2); }
-.option { position: relative; display: block; width: 100%; font: inherit; color: var(--studio-ink); background: var(--studio-paper); border: 0; cursor: pointer; }
+/* A column, because a button centers its contents when its row makes it taller. */
+.option { position: relative; display: flex; flex-direction: column; align-items: stretch; width: 100%; font: inherit; color: var(--studio-ink); background: var(--studio-paper); border: 0; cursor: pointer; }
 .option:focus-visible { outline: 2px solid var(--studio-focus); outline-offset: 3px; }
 .optionTitle, .optionDescription, .optionImage { display: block; }
+.optionImage { flex: none; }
 .optionImage img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .optionText { padding: 18px var(--studio-space-4) var(--studio-space-4); text-align: left; border-radius: var(--studio-radius-sm); box-shadow: var(--studio-shadow-card); }

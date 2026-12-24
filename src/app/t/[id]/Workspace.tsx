@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button, Chip, CopyButton, HandNote, LayerCard, PaintTin, Paper, SnapSlider, Stepper, Tape, type SnapStop } from '@/components/studio';
+import { Alert, Button, CopyButton, HandNote, LayerCard, OptionGroup, PaintTin, Paper, SnapSlider, Stepper, TabPanel, Tabs, Tape, TAPE_COLORS, TextButton, type SnapStop } from '@/components/studio';
+import { studioToken } from '@/components/studio/tokens';
 import { lineArt, settingsForDifficulty, SKETCH_WEIGHT, type Difficulty, type RasterImage } from '@/lib/processing';
-import { loadRaster, rasterToCanvas, rasterToUrl } from '@/lib/processing/canvas';
+import { drawGrid, loadRaster, rasterToCanvas, rasterToUrl } from '@/lib/processing/canvas';
 import { buildProjectPlan, fabricColor, formatMinutes, MEDIUMS, planAsText } from '@/lib/plan';
 import { formatSize, SIZES } from '@/lib/sizes';
 import { copyText, shoppingListText, shoppingPalette, type ShoppingColor } from '@/lib/shopping';
@@ -18,6 +19,7 @@ import { signOutAction } from '@/app/actions/auth';
 
 const SAVE_DELAY = 800;
 const PROCESS_DELAY = 120;
+const VIEWS = [{ id: 'sheet', label: 'Sheet' }, { id: 'plan', label: 'Plan' }];
 const SINGLE_TOOL_MEDIUMS = ['pencil', 'tattoo'];
 
 // Presets are the difficulty levels, named by how the template looks.
@@ -98,7 +100,7 @@ async function composite(layers: Layers, visible: Record<WorkspaceLayer, boolean
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
-  ctx.fillStyle = '#fffdf8';
+  ctx.fillStyle = studioToken('paper');
   ctx.fillRect(0, 0, width, height);
   const order: (keyof Layers & WorkspaceLayer)[] = ['color', 'values', 'lines'];
   for (const id of order) {
@@ -112,18 +114,7 @@ async function composite(layers: Layers, visible: Record<WorkspaceLayer, boolean
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  if (visible.grid && gridSize > 0) {
-    ctx.strokeStyle = 'rgba(18, 119, 111, 0.55)';
-    ctx.lineWidth = Math.max(1, width / 600);
-    ctx.beginPath();
-    for (let i = 1; i < gridSize; i++) {
-      const x = (width * i) / gridSize;
-      const y = (height * i) / gridSize;
-      ctx.moveTo(x, 0); ctx.lineTo(x, height);
-      ctx.moveTo(0, y); ctx.lineTo(width, y);
-    }
-    ctx.stroke();
-  }
+  if (visible.grid && gridSize > 0) drawGrid(ctx, { width, height, cells: gridSize, color: studioToken('teal') });
   return canvas.toDataURL('image/png');
 }
 
@@ -192,7 +183,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const [drawnKey, setDrawnKey] = useState<string | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(template.is_public);
-  const [view, setView] = useState<'sheet' | 'plan'>('sheet');
+  const [view, setView] = useState('sheet');
   const [fineTune, setFineTune] = useState(false);
   const [printUrl, setPrintUrl] = useState<string>('');
   const process = useProcessor();
@@ -332,7 +323,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   };
   // Washi tape holding the sheet is tinted with the template's own palette.
   // Single-tool mediums don't show a palette, so their tape keeps the studio colors.
-  const tapeColors = [...(usesPaints ? palette.map((p) => p.hex) : []), '#e7b45c', '#7fb9a8', '#d97b4a', '#9db7c9'].slice(0, 4);
+  const tapeColors = [...(usesPaints ? palette.map((p) => p.hex) : []), ...TAPE_COLORS].slice(0, 4);
   const aspect = source ? `${source.raster.width} / ${source.raster.height}` : '4 / 3';
   const grid = settings.layers.grid && settings.gridSize > 0 ? settings.gridSize : 0;
   const timeLabel = formatMinutes(plan.totalMinutes);
@@ -346,10 +337,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
             <em>{mediumLabel} · {isCustom ? 'custom' : presetLabel.toLowerCase()}</em>
             {!isOwner && template.makerUsername && <span className={styles.maker}> by @{template.makerUsername}</span>}
           </div>
-          <div className={styles.views} role="tablist" aria-label="Workspace view">
-            <Chip role="tab" aria-selected={view === 'sheet'} active={view === 'sheet'} onClick={() => setView('sheet')}>Sheet</Chip>
-            <Chip role="tab" aria-selected={view === 'plan'} active={view === 'plan'} onClick={() => setView('plan')}>Plan</Chip>
-          </div>
+          <Tabs id="workspace" label="Workspace view" tabs={VIEWS} value={view} onChange={setView} />
         </header>
 
         <aside className={styles.left} aria-label="Layers and palette">
@@ -401,8 +389,8 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
           )}
         </aside>
 
-        <main className={styles.desk}>
-          {view === 'sheet' ? (
+        <div className={styles.desk}>
+          <TabPanel tabs="workspace" id="sheet" value={view} className={styles.panel}>
             <div className={styles.sheetWrap}>
               <Paper className={styles.sheet}>
                 <Tape className={styles.tapeTL} angle={-36} size="sm" color={tapeColors[0]} />
@@ -417,39 +405,41 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
                   {/* eslint-enable @next/next/no-img-element */}
                   {grid > 0 && <div className={styles.gridOverlay} data-testid="grid-overlay" style={{ backgroundSize: `${100 / grid}% ${100 / grid}%` }} />}
                   {!source && !loadError && <HandNote className={styles.loading}>laying out the paper…</HandNote>}
-                  {loadError && <p className={styles.error} role="alert">{loadError}</p>}
                 </div>
+                {loadError && <div className={styles.loadError}><Alert tone="danger">{loadError}</Alert></div>}
               </Paper>
               {busy && <HandNote className={styles.busy}>redrawing…</HandNote>}
             </div>
-          ) : (
+          </TabPanel>
+          <TabPanel tabs="workspace" id="plan" value={view} className={styles.panel}>
             <PlanSheet plan={plan} title={template.title} onPrint={() => window.print()} canPrint={Boolean(layerData)} />
-          )}
-        </main>
+          </TabPanel>
+        </div>
 
         <aside className={styles.right} aria-label="Settings and export">
           <div className={styles.clip} aria-hidden="true" />
           <Paper className={styles.clipboard} tooth>
             <h2 className={styles.lbl}>Starting point</h2>
-            <div className={styles.presets} role="group" aria-label="Starting point">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`${styles.preset} ${difficulty === p.id && !isCustom ? styles.presetActive : ''}`}
-                  aria-pressed={difficulty === p.id && !isCustom}
-                  onClick={() => applyDifficulty(p.id)}
-                >
-                  <span className={styles.presetThumb}>
+            <OptionGroup
+              label="Starting point"
+              kind="toggle"
+              layout="compact"
+              value={isCustom ? null : difficulty}
+              onChange={(id) => applyDifficulty(id as Difficulty)}
+              options={PRESETS.map((p) => ({
+                id: p.id,
+                title: p.label,
+                description: p.hint,
+                image: (
+                  <span className={styles.picture} data-testid="preset-picture">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {presetThumbs[p.id] ? <img src={presetThumbs[p.id]} alt="" /> : null}
                   </span>
-                  <span className={styles.presetLabel}>{p.label}</span>
-                  <span className={styles.presetHint}>{p.hint}</span>
-                </button>
-              ))}
-            </div>
+                ),
+              }))}
+            />
 
+            {/* studio-allow: a disclosure used once */}
             <button
               type="button"
               className={styles.fineToggle}
@@ -481,24 +471,24 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
                 <input type="hidden" name="next" value="/signup" />
                 <p className={styles.guestNote}>
                   Guest templates stay private. To publish,{' '}
-                  <button type="submit" className={styles.guestLink}>create your own account</button>. This template won&apos;t move to it, so download it first.
+                  <TextButton type="submit" tone="inherit">create your own account</TextButton>. This template won&apos;t move to it, so download it first.
                 </p>
               </form>
             )}
             {isOwner && (
               <div className={styles.owner} data-testid="owner-controls">
+                {deleteState.error && <Alert tone="danger" className={styles.deleteError}>{deleteState.error}</Alert>}
                 {!isGuest && (
                   <Button variant="mint" size="sm" aria-pressed={isPublic} onClick={toggleVisibility}>
                     {isPublic ? 'Public · make private' : 'Private · make public'}
                   </Button>
                 )}
-                {deleteState.error && <p className={styles.error} role="alert">{deleteState.error}</p>}
                 <form
                   action={deleteAction}
                   onSubmit={(e) => { if (!window.confirm('Delete this template? This cannot be undone.')) e.preventDefault(); }}
                 >
                   <input type="hidden" name="id" value={template.id} />
-                  <Button type="submit" variant="paper" size="sm">Delete</Button>
+                  <Button type="submit" variant="danger" size="sm">Delete</Button>
                 </form>
               </div>
             )}
@@ -532,6 +522,7 @@ function PlanSheet({ plan, title, onPrint, canPrint }: { plan: ReturnType<typeof
       <h3 className={styles.lbl}>Materials</h3>
       <ul className={styles.materials}>
         {plan.materials.map((m) => (
+          // studio-allow: a checklist used once
           <li key={m}><label><input type="checkbox" /> {m}</label></li>
         ))}
       </ul>

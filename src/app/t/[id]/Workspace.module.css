@@ -13,14 +13,12 @@
 }
 
 .top { grid-area: top; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.logo { font-family: var(--studio-font-display); font-size: 1.5rem; color: var(--studio-ink); text-decoration: none; }
 .crumbs { flex: 1; min-width: 0; color: var(--studio-ink-soft); overflow-wrap: anywhere; }
 .crumbs a { color: inherit; display: inline-block; padding: 3px 0; }
 .crumbs em { font-family: var(--studio-font-hand); color: var(--studio-muted); margin-left: 6px; }
 .maker { font-family: var(--studio-font-hand); }
-.views { display: flex; gap: 8px; }
 
-.lbl { font-family: var(--studio-font-hand); font-size: 1.15rem; font-weight: 400; color: var(--studio-ink-soft); margin: 0 0 10px; }
+.lbl { font-family: var(--studio-font-hand); font-size: var(--studio-hand-md); font-weight: 400; color: var(--studio-ink-soft); margin: 0 0 10px; }
 
 .left { grid-area: left; display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 2; }
 .layers { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
@@ -29,19 +27,21 @@
   background-image: linear-gradient(to right, var(--studio-teal) 1px, transparent 1px), linear-gradient(to bottom, var(--studio-teal) 1px, transparent 1px);
   background-size: 33.3% 33.3%;
 }
-.shares { list-style: none; margin: 10px 0 0; padding: 0; font-size: 0.85rem; display: grid; gap: 9px; }
+.shares { list-style: none; margin: 10px 0 0; padding: 0; font-size: var(--studio-text-sm); display: grid; gap: 9px; }
 .shares li { display: flex; align-items: center; gap: 6px; }
 .shares i { margin-left: auto; color: var(--studio-muted); font-style: normal; }
 .shareName { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 1.25; }
-.code { color: var(--studio-muted); font-size: 0.75rem; letter-spacing: 0.02em; }
+.code { color: var(--studio-muted); font-size: var(--studio-text-xs); letter-spacing: 0.02em; }
 .shop { color: inherit; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .shop:hover { text-decoration-style: solid; }
-.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
-.fabricTag { font-family: var(--studio-font-hand); font-size: 15px; color: var(--studio-coral); margin-left: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-ink) 25%, transparent); }
+.fabricTag { font-family: var(--studio-font-hand); font-size: var(--studio-hand-sm); color: var(--studio-coral); margin-left: 6px; }
 
 /* The sheet sits at the top of the desk and stays in view while the side columns scroll,
    instead of centring against them (they grow with the palette and fine-tune). */
-.desk { grid-area: desk; position: relative; display: grid; place-items: start center; min-height: 480px; }
+.desk { grid-area: desk; position: relative; display: grid; min-height: 480px; }
+/* As tall as the desk, so the sheet has room to stay in view. */
+.panel { display: grid; place-items: start center; }
 
 .sheetWrap { position: sticky; top: 18px; z-index: 1; width: min(100%, 760px); }
 .sheet { position: relative; width: 100%; padding: 22px; box-shadow: var(--studio-shadow-sheet); }
@@ -50,44 +50,45 @@
 .tapeTR { right: -14px; top: 2px; }
 .tapeBL { left: -14px; bottom: 4px; }
 .tapeBR { right: -14px; bottom: 4px; }
-.stack { position: relative; width: 100%; background: #fffdf8; overflow: hidden; }
+.stack { position: relative; width: 100%; background: var(--studio-paper); overflow: hidden; }
 .layerImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 0.25s var(--studio-ease); }
 .multiply { mix-blend-mode: multiply; }
 .gridOverlay {
+  --line: color-mix(in srgb, var(--studio-teal) 50%, transparent);
   position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(to right, rgb(18 119 111 / 0.5) 1px, transparent 1px), linear-gradient(to bottom, rgb(18 119 111 / 0.5) 1px, transparent 1px);
-  box-shadow: inset -1px -1px 0 rgb(18 119 111 / 0.5);
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  box-shadow: inset -1px -1px 0 var(--line);
 }
-.loading { position: absolute; inset: 0; display: grid; place-items: center; }
-.error { position: absolute; inset: 0; display: grid; place-items: center; color: var(--studio-coral); padding: 20px; text-align: center; }
+.loading, .loadError { position: absolute; inset: 0; display: grid; place-items: center; }
+.loadError { padding: 20px; text-align: center; }
 .busy { position: absolute; right: -6px; bottom: -34px; }
 
 .right { grid-area: right; position: relative; z-index: 2; }
 .clip {
   width: 90px; height: 22px; margin: 0 auto -10px; position: relative; z-index: 2;
+  /* studio-allow: the metal clip is artwork */
   border-radius: 6px 6px 3px 3px; background: linear-gradient(#8a8f99, #5b606a); box-shadow: var(--studio-shadow-card);
 }
 .clipboard { padding: 26px 20px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--studio-shadow-card); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; text-transform: capitalize; }
-.time { margin: 4px 0 14px; font-size: 0.9rem; color: var(--studio-ink-soft); text-wrap: pretty; }
-.saved { align-self: flex-end; font-size: 1.05rem; }
+.time { margin: 4px 0 14px; font-size: var(--studio-text-md); color: var(--studio-ink-soft); text-wrap: pretty; }
+.clipboard .saved { align-self: flex-end; font-size: var(--studio-hand-sm); }
 .exports, .owner { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The two exports stack at full width so neither wraps on its own. */
 .exports { flex-direction: column; }
 .exports > * { width: 100%; justify-content: center; }
 .owner { padding-top: 12px; border-top: 1px dashed var(--studio-rule); }
 .owner form { margin: 0; }
+.deleteError { flex: 1 0 100%; }
 
 .planSheet { position: relative; z-index: 1; width: min(100%, 720px); padding: 32px 36px; }
 .planHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
 .planHead .planTitle { margin: 0; }
 .planActions { display: flex; align-items: center; gap: 8px; }
-.planCopy { padding: 8px 12px; font-size: 13px; color: var(--studio-ink); border: 1.5px dashed var(--studio-rule); }
+.planActions .planCopy { padding: 8px 12px; font-size: var(--studio-text-sm); color: var(--studio-ink); border: 1.5px dashed var(--studio-rule); }
 .copyList { margin: 10px 0 0; padding-left: 0; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .planTitle { font-family: var(--studio-font-display); margin: 0 0 16px; }
-.guestNote { margin: 0; font-size: 14px; color: var(--studio-ink); }
-.guestLink { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.guestNote { margin: 0; font-size: var(--studio-text-md); color: var(--studio-ink); }
 .materials { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 6px; }
 .steps { padding-left: 1.4em; display: grid; gap: 12px; margin: 0; }
 .steps i { font-family: var(--studio-font-hand); color: var(--studio-teal); font-style: normal; margin-left: 6px; }
@@ -106,6 +107,7 @@
   .layerImg { transition: none; }
 }
 
+/* studio-allow-start: print uses plain black and white */
 @media print {
   .screen { display: none !important; }
   .root { background: #fff !important; min-height: 0; }
@@ -128,20 +130,14 @@
   .printScale span { flex: 1; height: 48px; display: grid; place-items: end center; font-size: 10px; color: #c00; }
 }
 
-/* Settings: preset cards + fine-tune */
-.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
-.preset { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 6px 8px; border: 1.5px solid var(--studio-rule); border-radius: var(--studio-radius-md); background: var(--studio-paper); cursor: pointer; text-align: center; font-family: var(--studio-font-body); }
-.preset:hover { border-color: var(--studio-pencil); }
-.preset:focus-visible { outline: 2px solid var(--studio-teal); outline-offset: 2px; }
-.presetActive { border-color: var(--studio-teal); box-shadow: 0 0 0 3px rgba(18, 119, 111, 0.16); }
-.presetThumb { display: block; aspect-ratio: 4 / 3; background: #fff; overflow: hidden; border-radius: 2px; }
-.presetThumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.presetLabel { font-weight: 700; font-size: 12.5px; color: var(--studio-ink); }
-.presetHint { font-size: 12px; color: var(--studio-muted); line-height: 1.2; }
-.fineToggle { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 10px 0; margin: 4px 0 6px; border: 0; border-top: 1px dashed var(--studio-rule); background: none; font: 600 13px var(--studio-font-body); color: var(--studio-teal); cursor: pointer; text-align: left; }
-.fineToggle > span[aria-hidden] { font-size: 14px; line-height: 1; color: var(--studio-ink-soft); }
-.fineToggle:focus-visible { outline: 2px solid var(--studio-teal); outline-offset: 2px; }
-.fineHint { display: block; font-weight: 500; font-size: 12px; color: var(--studio-muted); margin-top: 2px; }
+/* studio-allow-end */
+
+/* Settings: starting points + fine-tune */
+.picture { display: block; height: 100%; }
+.fineToggle { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 10px 0; margin: 10px 0 6px; border: 0; border-top: 1px dashed var(--studio-rule); background: none; font: 600 var(--studio-text-sm) var(--studio-font-body); color: var(--studio-teal); cursor: pointer; text-align: left; }
+.fineToggle > span[aria-hidden] { font-size: var(--studio-text-md); line-height: 1; color: var(--studio-ink-soft); }
+.fineToggle:focus-visible { outline: 2px solid var(--studio-focus); outline-offset: 2px; }
+.fineHint { display: block; font-weight: 500; font-size: var(--studio-text-xs); color: var(--studio-muted); margin-top: 2px; }
 .fine { padding-top: 4px; }
 @media (prefers-reduced-motion: no-preference) {
   /* Fine-tune slides open from the toggle above it instead of appearing at once. */
