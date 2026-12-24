@@ -21,6 +21,8 @@
     repeating-linear-gradient(118deg, transparent 0 150px, rgba(60,40,10,.06) 150px 162px, transparent 162px 330px);
 }
 /* studio-allow-end */
+/* Blending over printed pages makes the browser leave some of them blank. */
+@media print { .light { display: none; } }
 
 .paper {
   position: relative;

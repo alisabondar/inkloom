@@ -72,6 +72,7 @@
 .clipboard { padding: 26px 20px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--studio-shadow-card); }
 .time { margin: 4px 0 14px; font-size: var(--studio-text-md); color: var(--studio-ink-soft); text-wrap: pretty; }
 .clipboard .saved { align-self: flex-end; font-size: var(--studio-hand-sm); }
+.printSection { margin-bottom: 16px; }
 .clipboard .printing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mirror { margin: 10px 0 0; }
 .exports, .owner { display: flex; flex-wrap: wrap; gap: 8px; }

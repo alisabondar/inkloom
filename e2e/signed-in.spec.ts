@@ -52,6 +52,9 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
     test('the workspace has no accessibility violations on either tab', async ({ page }) => {
       await openWorkspace(page);
       await page.getByRole('button', { name: /fine-tune/i }).click();
+      await page.getByRole('radio', { name: /real size/i }).click();
+      // Clicking scrolled the page, and axe can't judge what's under the sticky header.
+      await page.evaluate(() => window.scrollTo(0, 0));
       // On a phone the layers scroll sideways, and axe can't judge the card cut off by the edge.
       await page.getByRole('button', { name: 'Line art' }).evaluate((card) => { card.parentElement!.style.flexWrap = 'wrap'; });
       await expectAccessible(page);
@@ -61,13 +64,72 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
   });
 }
 
+// At the very end of the page the sheet's column runs out, so this stops at the last control.
 test('the sheet stays in view while you scroll the settings', async ({ page }) => {
   await openWorkspace(page);
   await page.getByRole('button', { name: /fine-tune/i }).click();
   await page.getByTestId('owner-controls').evaluate((controls) => controls.scrollIntoView({ block: 'end' }));
-  await page.mouse.wheel(0, 200);
   const sheet = page.getByRole('tabpanel', { name: 'Sheet' }).locator(':scope > div');
   await expect.poll(() => sheet.evaluate((element) => element.getBoundingClientRect().top)).toBe(18);
+});
+
+const pdfPages = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+
+test('real-size sheets print at true inches, one to a page, on Letter and A4', async ({ page }) => {
+  // Changing the size saves it. Stop that here, so the template stays as it was.
+  await page.route('**/t/*', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+  await openWorkspace(page);
+  await hydrated(page);
+  const print = page.getByRole('button', { name: 'Print pack' });
+  const real = page.getByRole('radio', { name: /real size/i });
+  const formats = ['Letter', 'A4'] as const;
+  await expect(print).toBeEnabled();
+  for (const layer of ['Values', 'Color ref']) {
+    const button = page.getByRole('button', { name: layer });
+    if (await button.getAttribute('aria-pressed') === 'true') await button.click();
+  }
+  await expect(print).toBeEnabled();
+  // The template prints on bare paper, without the cream color the sheet has on screen.
+  const corner = await page.getByRole('img', { name: /template$/, includeHidden: true }).evaluate((img: HTMLImageElement) => {
+    const ctx = Object.assign(document.createElement('canvas'), { width: 4, height: 4 }).getContext('2d')!;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, 4, 4);
+    ctx.drawImage(img, 0, 0);
+    return [...ctx.getImageData(1, 1, 1, 1).data];
+  });
+  expect(corner).toEqual([255, 255, 255, 255]);
+  await page.getByRole('button', { name: 'Color ref' }).click();
+  await expect(print).toBeEnabled();
+  const onePage = await Promise.all(formats.map(async (format) => pdfPages(await page.pdf({ format }))));
+
+  await real.click();
+  const size = page.getByRole('group', { name: 'Size' });
+  // Down to the smallest size, then up through all of them.
+  while (await size.getByRole('button', { name: 'Decrease size' }).isEnabled()) await size.getByRole('button', { name: 'Decrease size' }).click();
+  for (;;) {
+    await expect(print).toBeEnabled();
+    const [, inches, sheets] = (await real.textContent())!.match(/(\d+)″ · (\d+) sheets?/)!.map(Number);
+    for (const [i, format] of formats.entries()) {
+      // Several sheets come with a map, which takes the place of the one-page template; one sheet is that place.
+      const extra = sheets === 1 ? 0 : sheets;
+      const pdf = await page.pdf({ format });
+      expect(pdfPages(pdf), `${inches}″ on ${format}`).toBe(onePage[i] + extra);
+      // A blended layer over the page, like the window light, makes some sheets come out blank.
+      expect(pdf.toString('latin1').includes('/SoftLight'), 'blending in the print').toBe(false);
+    }
+    await page.emulateMedia({ media: 'print' });
+    const art = await page.getByTestId('sheet-art').evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ width, height }) => ({ width: width / 96, height: height / 96 })));
+    await page.emulateMedia({ media: null });
+    expect(art).toHaveLength(sheets);
+    for (const { width, height } of art) {
+      expect(width).toBeLessThanOrEqual(7.001);
+      expect(height).toBeLessThanOrEqual(9.001);
+    }
+    if (sheets === 1) expect(Math.max(art[0].width, art[0].height)).toBeCloseTo(inches, 2);
+    const larger = size.getByRole('button', { name: 'Increase size' });
+    if (!(await larger.isEnabled())) break;
+    await larger.click();
+  }
 });
 
 // These restyle a studio button, so they depend on winning over its own styles.

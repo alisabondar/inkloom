@@ -96,16 +96,21 @@ function slugify(title: string) {
 
 interface Layers { color: string; lines: string; values: string; numbers: string; width: number; height: number }
 
-/** Paints the visible layers in sheet order: paper, color, values, regions, lines, grid. */
-async function composite(layers: Layers, visible: Record<WorkspaceLayer, boolean>, gridSize: number): Promise<string> {
+/**
+ * Paints the visible layers in sheet order: paper, color, values, regions, lines, grid.
+ * Leave the paper out for printing, where the real paper is the background.
+ */
+async function composite(layers: Layers, visible: Record<WorkspaceLayer, boolean>, gridSize: number, { paper }: { paper: boolean }): Promise<string> {
   const { width, height } = layers;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
-  ctx.fillStyle = studioToken('paper');
-  ctx.fillRect(0, 0, width, height);
+  if (paper) {
+    ctx.fillStyle = studioToken('paper');
+    ctx.fillRect(0, 0, width, height);
+  }
   const order: (keyof Layers & WorkspaceLayer)[] = ['color', 'values', 'lines'];
   for (const id of order) {
     if (!visible[id]) continue;
@@ -310,8 +315,8 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
     if (!request.layerData) return;
     let live = true;
     Promise.all([
-      composite(request.layerData, request.layers, request.gridSize),
-      request.underlay ? composite(request.layerData, { ...request.layers, lines: false, grid: false }, 0) : '',
+      composite(request.layerData, request.layers, request.gridSize, { paper: false }),
+      request.underlay ? composite(request.layerData, { ...request.layers, lines: false, grid: false }, 0, { paper: false }) : '',
     ]).then(([page, underlay]) => { if (live) setFlattened({ request, page, underlay }); });
     return () => { live = false; };
   }, [printRequest]);
@@ -334,7 +339,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
 
   const downloadPng = async () => {
     if (!layerData) return;
-    const url = await composite(layerData, settings.layers, settings.gridSize);
+    const url = await composite(layerData, settings.layers, settings.gridSize, { paper: true });
     const a = document.createElement('a');
     a.href = url;
     a.download = `${slug}-template.png`;
@@ -495,7 +500,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
             <p className={styles.time}>About <b>{timeLabel}</b> of {mediumLabel.toLowerCase()} work</p>
             {saveNote && isOwner && <HandNote className={styles.saved}><span role="status">{saveNote}</span></HandNote>}
             {!isOwner && <HandNote className={styles.saved}>tweak away · changes stay with you</HandNote>}
-            <div>
+            <div className={styles.printSection}>
               <h2 className={styles.lbl}>Printing</h2>
               <OptionGroup
                 label="Printing"
