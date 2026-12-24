@@ -4,7 +4,7 @@ Versions follow [semantic versioning](https://semver.org). **Major:** a componen
 
 ## 1.0.0-beta
 
-The first documented version. The components are ready; most screens still have to move onto the new ones.
+The first documented version. Every screen in Inkloom uses it.
 
 **Added**
 
@@ -28,4 +28,9 @@ The first documented version. The components are ready; most screens still have 
 **Fixed**
 
 - `Chip` no longer announces "not pressed" for actions that can't be on.
+- Cards in an `OptionGroup` row line up when one has more text than the others.
 - An active `Chip` stands out in Windows high contrast mode. It used to look like the others.
+
+**Removed**
+
+- The wobble filter drawn by `StudioBackground`. Nothing used it.

@@ -380,7 +380,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
                   </li>
                 ))}
               </ul>
-              <CopyButton className={styles.copyList} text={shoppingListText(template.title, palette, fabric)} label="Copy the shopping list">
+              <CopyButton className={styles.copyList} text={shoppingListText(template.title, palette, fabric)} label="Copy shopping list">
                 copy shopping list
               </CopyButton>
             </>
@@ -515,7 +515,7 @@ function PlanSheet({ plan, title, onPrint, canPrint }: { plan: ReturnType<typeof
       <div className={styles.planHead}>
         <h2 className={styles.planTitle}>Project plan</h2>
         <div className={styles.planActions}>
-          <CopyButton className={styles.planCopy} text={planAsText(title, plan)} label="Copy the plan as text">Copy plan</CopyButton>
+          <CopyButton className={styles.planCopy} text={planAsText(title, plan)} label="Copy plan as text">Copy plan</CopyButton>
           <Button variant="paper" size="sm" onClick={onPrint} disabled={!canPrint}>Print pack</Button>
         </div>
       </div>

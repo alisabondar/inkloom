@@ -432,7 +432,7 @@ if (await threads.count()) {
   await wait(1400);
   await press(threads.nth(1));
   await wait(1200);
-  await press(page.getByRole("button", { name: "Copy the shopping list" }));
+  await press(page.getByRole("button", { name: "Copy shopping list" }));
   await wait(1400);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
   await wait(1200);
@@ -440,7 +440,7 @@ if (await threads.count()) {
 // The generated project plan, which copies as text too, then back to the finished sheet.
 await press(page.getByRole("tab", { name: "Plan" }));
 await wait(1500);
-await press(page.getByRole("button", { name: "Copy the plan as text" }));
+await press(page.getByRole("button", { name: "Copy plan as text" }));
 await wait(1200);
 const lastStep = page.locator("ol li").last();
 if (await lastStep.count()) {

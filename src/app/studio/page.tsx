@@ -12,7 +12,7 @@ import styles from './studio-page.module.css';
 export const metadata: Metadata = {
   title: 'Design system',
   description: 'The colors, type and controls every Inkloom screen is made from.',
-  // Hidden from search until every screen uses the system.
+  // Hidden from search until version 1.0.0.
   robots: { index: false, follow: false },
 };
 
@@ -65,7 +65,7 @@ const REPLACED = [
 const CHECKS = [
   'No new hard-coded colors, font sizes or one-off controls',
   'Text contrast of at least 4.5:1',
-  'No accessibility violations on this page, at desktop or phone width',
+  'No accessibility violations on this page, home, gallery, sign-in or create, at desktop or phone width',
   'Every component has an entry and a live demo on this page',
   'Every prop a component adds is documented under its current name',
 ];
@@ -182,7 +182,7 @@ export default function StudioPage() {
                 {REPLACED.map(({ what, before, now }) => <tr key={what}><th scope="row">{what}</th><td>{before}</td><td>{now}</td><td>0*</td></tr>)}
               </tbody>
             </table>
-            <p className={styles.note}>The remaining screens move over next. *Apart from exceptions marked in the code with a reason.</p>
+            <p className={styles.note}>Every screen now uses the system. *Apart from exceptions marked in the code with a reason.</p>
           </Paper>
           <Paper className={styles.sheet}>
             <h3 className={styles.subheading}>Checked on every change</h3>

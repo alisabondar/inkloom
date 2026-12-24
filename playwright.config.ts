@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 // Smoke tests against a production build. Supabase is a placeholder address that refuses
 // connections, so these cover what a signed-out visitor sees without any backend or AI keys.
 const PORT = Number(process.env.E2E_PORT ?? 3100);
+// signed-in.spec.ts runs against a server you started yourself.
+const { SIGNED_IN_URL } = process.env;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -12,9 +14,9 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
-  use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
+  use: { baseURL: SIGNED_IN_URL ?? `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
+  webServer: SIGNED_IN_URL ? undefined : {
     command: `npm run build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     timeout: 240_000,

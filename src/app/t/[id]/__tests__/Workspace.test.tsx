@@ -194,4 +194,11 @@ describe('Workspace', () => {
     expect(message.className).toMatch(/alertDanger/);
     confirm.mockRestore();
   });
+
+  // Voice control presses a button by the words you can see on it.
+  it('names the copy button with the words on it', async () => {
+    render(<Workspace template={template} isOwner />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Plan' }));
+    expect(screen.getByText('Copy plan').closest('button')).toHaveAccessibleName(/^copy plan/i);
+  });
 });

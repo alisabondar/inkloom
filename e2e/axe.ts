@@ -19,7 +19,10 @@ export async function scan(page: Page): Promise<{ violations: string[]; unjudged
       [data-studio-texture=light], [data-studio-texture=tooth] { display: none !important; }
     `,
   });
-  const results = await new AxeBuilder({ page }).withTags(RULES).analyze();
+  const results = await new AxeBuilder({ page })
+    .withTags(RULES)
+    .exclude('nextjs-portal') // the dev server's badge
+    .analyze();
   const list = (rules: typeof results.violations) => rules.flatMap((rule) => rule.nodes.map((node) => ({ rule: rule.id, selector: node.target.join(' '), reason: node.any[0]?.data?.messageKey as string | undefined })));
 
   const unjudged: string[] = [];
