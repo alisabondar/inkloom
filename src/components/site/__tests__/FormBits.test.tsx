@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+vi.mock('@/app/actions/auth', () => ({
+  signUpAction: vi.fn(async () => ({ ok: true, message: 'Check your email' })),
+  signInAction: vi.fn(), requestPasswordResetAction: vi.fn(), setNewPasswordAction: vi.fn(),
+}));
+
+import { SignUpForm } from '../AuthForms';
 import { Field, FormStatus } from '../FormBits';
 import type { FormState } from '../useFormAction';
 
@@ -30,5 +37,24 @@ describe('Field and FormStatus', () => {
   it('focuses the form message when the error is not about one field', () => {
     render(<Form state={{ error: 'Wrong email or password' }} />);
     expect(screen.getByRole('alert')).toHaveFocus();
+  });
+
+  // A screen reader only announces a change to a status box that was already there.
+  it('has the success message box on the page before there is a message', () => {
+    const { rerender } = render(<Form state={{}} />);
+    const box = screen.getByRole('status');
+    expect(box).toBeEmptyDOMElement();
+    rerender(<Form state={{ ok: true, message: 'Profile saved' }} />);
+    expect(screen.getByRole('status')).toBe(box);
+    expect(box).toHaveTextContent('Profile saved');
+  });
+
+  it('keeps the message box when sign-up replaces the form', async () => {
+    render(<SignUpForm next="/create" />);
+    const box = screen.getByRole('status');
+    fireEvent.submit(box.closest('form')!);
+    await waitFor(() => expect(box).toHaveTextContent('Check your email'));
+    expect(box).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email')).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ export function GuestSignIn({ next = '/create', note = 'No sign-up needed. Your 
     <form action={guestSignInAction} style={{ marginTop: 14 }}>
       <input type="hidden" name="next" value={next} />
       <Button type="submit" variant="paper">Try it as a guest</Button>
-      {note && <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--studio-muted)' }}>{note}</p>}
+      {note && <p style={{ margin: '8px 0 0', fontSize: 'var(--studio-text-sm)', color: 'var(--studio-muted)' }}>{note}</p>}
     </form>
   );
 }

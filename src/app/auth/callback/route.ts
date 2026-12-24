@@ -4,6 +4,9 @@ import { createAuthClient } from '@/lib/supabase/server';
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, sessionCookieOptions } from '@/lib/supabase/env';
 import { safeNext } from '@/app/actions/request';
 
+// studio-allow: this page doesn't load the stylesheet, so it repeats two tokens
+const COLORS = { desk: '#ece2cd', ink: '#172033' };
+
 function withSession(res: NextResponse, session: { access_token: string; refresh_token: string }) {
   res.cookies.set(ACCESS_TOKEN_COOKIE, session.access_token, sessionCookieOptions);
   res.cookies.set(REFRESH_TOKEN_COOKIE, session.refresh_token, sessionCookieOptions);
@@ -31,7 +34,7 @@ export async function GET(req: NextRequest) {
   }
 
   const html = `<!doctype html><meta charset="utf-8"><title>Signing you in…</title>
-<body style="font-family:system-ui;background:#f3ecdd;color:#172033;display:grid;place-items:center;height:100vh;margin:0">
+<body style="font-family:system-ui;background:${COLORS.desk};color:${COLORS.ink};display:grid;place-items:center;height:100vh;margin:0">
 <p>Signing you in…</p>
 <form id="f" method="post"><input type="hidden" name="access_token"><input type="hidden" name="refresh_token"><input type="hidden" name="next" value="${next.replace(/"/g, '&quot;')}"></form>
 <script>

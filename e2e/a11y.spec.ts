@@ -51,3 +51,14 @@ test('/studio fits a phone with text at twice the size', async ({ page }) => {
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sideways).toBe(0);
 });
+
+test('a /studio jump link on a phone stops below the header', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.phone);
+  await page.goto('/studio');
+  await hydrated(page);
+  await page.getByRole('navigation', { name: 'Components' }).getByRole('link', { name: 'Stepper' }).click();
+  await expect(page).toHaveURL(/#c-stepper$/);
+  const top = (selector: string) => page.locator(selector).evaluate((element) => element.getBoundingClientRect());
+  await expect.poll(async () => (await top('#c-stepper')).top).toBeLessThan(400);
+  expect((await top('#c-stepper')).top).toBeGreaterThanOrEqual((await top('header')).bottom);
+});

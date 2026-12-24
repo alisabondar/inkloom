@@ -1,35 +1,21 @@
 'use client';
-import { useEffect, useRef, type InputHTMLAttributes } from 'react';
+import { useEffect, useRef } from 'react';
+import { Alert, Field as StudioField, type FieldProps } from '@/components/studio';
 import type { FormState } from './useFormAction';
 import styles from '@/app/pages.module.css';
 
-interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
-  label: string;
-  name: string;
-  state?: FormState;
-  /** Shown under the field before anything goes wrong, e.g. "At least 8 characters". */
-  hint?: string;
-}
+type FormFieldProps = Omit<FieldProps, 'error' | 'announceError'> & { name: string; state?: FormState };
 
-export function Field({ label, name, state, hint, id, defaultValue, ...input }: FieldProps) {
-  const fieldId = id ?? `field-${name}`;
-  const error = state?.fieldErrors?.[name];
-  const describedBy = [hint && `${fieldId}-hint`, error && `${fieldId}-error`].filter(Boolean).join(' ') || undefined;
+/** The studio's Field, showing this form's error and keeping what was typed when the form fails. */
+export function Field({ name, state, id, defaultValue, ...field }: FormFieldProps) {
   return (
-    <div className={styles.field}>
-      <label htmlFor={fieldId} className={styles.label}>{label}</label>
-      <input
-        id={fieldId}
-        name={name}
-        className={styles.input}
-        defaultValue={input.type === 'file' ? undefined : state?.values?.[name] ?? defaultValue}
-        aria-invalid={Boolean(error)}
-        aria-describedby={describedBy}
-        {...input}
-      />
-      {hint && !error && <span id={`${fieldId}-hint`} className={styles.hint}>{hint}</span>}
-      {error && <span id={`${fieldId}-error`} className={styles.fieldError}>{error}</span>}
-    </div>
+    <StudioField
+      id={id ?? `field-${name}`}
+      name={name}
+      error={state?.fieldErrors?.[name]}
+      defaultValue={field.type === 'file' ? undefined : state?.values?.[name] ?? defaultValue}
+      {...field}
+    />
   );
 }
 
@@ -38,7 +24,7 @@ export function Field({ label, name, state, hint, id, defaultValue, ...input }: 
  * an error (or to the message itself), so keyboard and screen-reader users land on the problem.
  */
 export function FormStatus({ state }: { state: FormState }) {
-  const anchor = useRef<HTMLSpanElement>(null);
+  const anchor = useRef<HTMLDivElement>(null);
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const form = anchor.current?.closest('form');
@@ -49,9 +35,11 @@ export function FormStatus({ state }: { state: FormState }) {
 
   return (
     <>
-      <span ref={anchor} hidden />
-      {state.error && <div ref={alert} tabIndex={-1} role="alert" className={styles.formError}>{state.error}</div>}
-      {!state.error && state.message && <div role="status" className={styles.formMessage}>{state.message}</div>}
+      {/* Always on the page: a screen reader can miss a status box that arrives with its text. */}
+      <div ref={anchor} role="status" className={styles.status}>
+        {!state.error && state.message && <Alert tone="success" role={undefined}>{state.message}</Alert>}
+      </div>
+      {state.error && <Alert tone="danger" ref={alert} tabIndex={-1}>{state.error}</Alert>}
     </>
   );
 }

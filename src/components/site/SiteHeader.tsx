@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getCurrentProfile } from '@/lib/db/queries';
 import { getServerClient } from '@/lib/supabase/server';
 import { signOutAction } from '@/app/actions/auth';
-import { Button } from '@/components/studio';
+import { Button, TextButton } from '@/components/studio';
 import { NavLinks } from './NavLinks';
 import styles from './site.module.css';
 
@@ -19,7 +19,7 @@ export async function SiteHeader() {
       {user ? (
         <div className={styles.account}>
           <form action={signOutAction}>
-            <button type="submit" className={styles.signOut}>Sign out</button>
+            <TextButton type="submit" tone="muted" className={styles.signOut}>Sign out</TextButton>
           </form>
           <Link href="/settings" className={styles.avatar} aria-label="Account settings">
             {/* eslint-disable-next-line @next/next/no-img-element */}

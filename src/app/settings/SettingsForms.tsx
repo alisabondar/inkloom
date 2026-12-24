@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Button } from '@/components/studio';
+import { Alert, Button, Select } from '@/components/studio';
 import { changePasswordAction, deleteAccountAction, exportDataAction, updateProfileAction, uploadAvatarAction } from '@/app/actions/profile';
 import { Field, FormStatus } from '@/components/site/FormBits';
 import { useFormAction } from '@/components/site/useFormAction';
@@ -17,13 +17,10 @@ export function ProfileForm({ profile }: { profile: CurrentProfile }) {
       <Field label="First name" name="first_name" autoComplete="given-name" defaultValue={profile.first_name ?? ''} required state={state} />
       <Field label="Username" name="username" autoComplete="username" defaultValue={profile.username ?? ''} state={state} />
       <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={profile.email ?? ''} required state={state} />
-      <div className={styles.field}>
-        <label htmlFor="favorite_medium" className={styles.label}>Favorite medium</label>
-        <select id="favorite_medium" name="favorite_medium" className={styles.select} defaultValue={state.values?.favorite_medium ?? profile.favorite_medium ?? ''} key={state.values?.favorite_medium}>
-          <option value="">No favorite</option>
-          {MEDIUMS.map((medium) => <option key={medium.id} value={medium.id}>{medium.label}</option>)}
-        </select>
-      </div>
+      <Select label="Favorite medium" id="favorite_medium" name="favorite_medium" defaultValue={state.values?.favorite_medium ?? profile.favorite_medium ?? ''} key={state.values?.favorite_medium}>
+        <option value="">No favorite</option>
+        {MEDIUMS.map((medium) => <option key={medium.id} value={medium.id}>{medium.label}</option>)}
+      </Select>
       <Button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save profile'}</Button>
     </form>
   );
@@ -37,7 +34,9 @@ export function AvatarForm({ profile }: { profile: CurrentProfile }) {
       <div className={styles.row}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {profile.avatarUrl ? <img src={profile.avatarUrl} alt="Your avatar" className={styles.avatarPreview} /> : <div className={styles.avatarPreview} aria-hidden="true">{(profile.first_name || profile.username || '?').charAt(0).toUpperCase()}</div>}
-        <Field label="New avatar" name="avatar" type="file" accept="image/*" hint="An image up to 5 MB" required state={state} />
+        <div className={styles.grow}>
+          <Field label="New avatar" name="avatar" type="file" accept="image/*" hint="An image up to 5 MB" required state={state} />
+        </div>
       </div>
       <Button type="submit" variant="paper" disabled={pending}>{pending ? 'Uploading…' : 'Upload avatar'}</Button>
     </form>
@@ -98,9 +97,9 @@ export function DataControls() {
       <p className={styles.muted}>Download everything as JSON: your profile, templates (with image links), and generation history.</p>
       <Button variant="paper" onClick={download} disabled={pending}>{busy === 'export' ? 'Preparing your file…' : 'Export my data'}</Button>
       <div className={styles.danger}>
-        {error && <div role="alert" className={styles.formError}>{error}</div>}
+        {error && <Alert tone="danger">{error}</Alert>}
         <p className={styles.muted}>Deleting your account removes your profile, templates, and uploaded images.</p>
-        <button type="button" className={styles.dangerButton} onClick={remove} disabled={pending}>{busy === 'delete' ? 'Deleting…' : 'Delete account'}</button>
+        <Button variant="danger" size="sm" onClick={remove} disabled={pending}>{busy === 'delete' ? 'Deleting…' : 'Delete account'}</Button>
       </div>
     </div>
   );

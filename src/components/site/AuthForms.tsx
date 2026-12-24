@@ -25,16 +25,21 @@ export function SignInForm({ next }: { next: string }) {
 
 export function SignUpForm({ next }: { next: string }) {
   const [state, action, pending] = useFormAction(signUpAction);
-  if (state.ok && state.message) return <FormStatus state={state} />;
+  // The form itself stays, so its message box is already there when the message arrives.
+  const done = state.ok && state.message;
   return (
     <form action={action} className={styles.form}>
       <input type="hidden" name="next" value={next} />
       <FormStatus state={state} />
-      <Field label="First name" name="first_name" autoComplete="given-name" required state={state} />
-      <Field label="Email" name="email" type="email" autoComplete="email" required state={state} />
-      <Field label="Username (optional)" name="username" autoComplete="username" state={state} />
-      <Field label="Password" name="password" type="password" autoComplete="new-password" minLength={8} hint="At least 8 characters" required state={state} />
-      <Button type="submit" disabled={pending}>{pending ? 'Creating account…' : 'Create account'}</Button>
+      {!done && (
+        <>
+          <Field label="First name" name="first_name" autoComplete="given-name" required state={state} />
+          <Field label="Email" name="email" type="email" autoComplete="email" required state={state} />
+          <Field label="Username" name="username" autoComplete="username" optional state={state} />
+          <Field label="Password" name="password" type="password" autoComplete="new-password" minLength={8} hint="At least 8 characters" required state={state} />
+          <Button type="submit" disabled={pending}>{pending ? 'Creating account…' : 'Create account'}</Button>
+        </>
+      )}
     </form>
   );
 }

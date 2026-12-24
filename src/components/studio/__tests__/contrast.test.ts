@@ -30,4 +30,10 @@ describe('contrast', () => {
     expect(CONTRAST_PAIRS).toContainEqual({ text: 'danger', background: 'danger-soft' });
     expect(CONTRAST_PAIRS).toContainEqual({ text: 'success', background: 'success-soft' });
   });
+
+  it('the standalone sign-in page uses the desk and ink colors', () => {
+    const page = readFileSync('src/app/auth/callback/route.ts', 'utf8');
+    expect(page).toContain(`desk: '${token('desk')}'`);
+    expect(page).toContain(`ink: '${token('ink')}'`);
+  });
 });
