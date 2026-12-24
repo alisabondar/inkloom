@@ -145,18 +145,21 @@ function toPath(points: Point[]): string {
   return `${d}L${at(points[points.length - 1])}`;
 }
 
+/** Smooths a line of neighboring points into an SVG path. Its ends don't move, so lines that meet still do. */
+export function tracePoints(line: [number, number][]): TracedLine {
+  const points = simplify(smooth(line));
+  const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+  for (const [x, y] of points) {
+    box.left = Math.min(box.left, x);
+    box.top = Math.min(box.top, y);
+    box.right = Math.max(box.right, x);
+    box.bottom = Math.max(box.bottom, y);
+  }
+  return { d: toPath(points), ...box };
+}
+
 /** Turns 1px black lines on white into smooth SVG paths, which stay sharp at any printed size. */
 export function traceLines(img: RasterImage): TracedLine[] {
-  return followLines(img).map((pixels) => {
-    const centers = pixels.map((pixel): Point => [(pixel % img.width) + 0.5, Math.floor(pixel / img.width) + 0.5]);
-    const points = simplify(smooth(centers));
-    const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
-    for (const [x, y] of points) {
-      box.left = Math.min(box.left, x);
-      box.top = Math.min(box.top, y);
-      box.right = Math.max(box.right, x);
-      box.bottom = Math.max(box.bottom, y);
-    }
-    return { d: toPath(points), ...box };
-  });
+  return followLines(img).map((pixels) =>
+    tracePoints(pixels.map((pixel): Point => [(pixel % img.width) + 0.5, Math.floor(pixel / img.width) + 0.5])));
 }
