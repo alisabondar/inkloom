@@ -32,6 +32,7 @@ const SCREENS = {
     ["home", "/"],
     ["gallery", "/gallery"],
     ["signin", "/signin"],
+    ["signin-error", "/signin?error=link"],
     ["signup", "/signup"],
     ["reset", "/reset"],
     ["create", "/create"],
@@ -92,6 +93,8 @@ async function captureAll([device, viewport]) {
       await shoot("workspace-sheet");
       await page.getByRole("tab", { name: "Plan" }).click();
       await shoot("workspace-plan");
+      await page.emulateMedia({ media: "print" });
+      await shoot("workspace-print");
     }
   }
   await context.close();

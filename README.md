@@ -139,7 +139,7 @@ npm run lint
 npm run check:studio         # fails if hard-coded colors, font sizes or raw controls increase
 npm run typecheck            # generates Next's route and image types, then tsc
 npm test -- --run            # unit and component tests
-npm run test:e2e             # builds, starts on :3100 and runs the Playwright smoke tests
+npm run test:e2e             # builds, starts on :3100 and runs the Playwright tests (set E2E_PORT if 3100 is taken)
 npm run test:coverage
 node scripts/record-demo.mjs # records docs/demo.mp4 (see the script for Screen Studio mode)
 ```

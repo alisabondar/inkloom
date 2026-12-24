@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 // Smoke tests against a production build. Supabase is a placeholder address that refuses
 // connections, so these cover what a signed-out visitor sees without any backend or AI keys.
-const PORT = 3100;
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
   testDir: 'e2e',
@@ -18,7 +18,8 @@ export default defineConfig({
     command: `npm run build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     timeout: 240_000,
-    reuseExistingServer: !process.env.CI,
+    // Another project's server on this port would be tested instead of Inkloom.
+    reuseExistingServer: false,
     // Real environment variables win over .env.local, so a local run is signed out too.
     env: {
       NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
