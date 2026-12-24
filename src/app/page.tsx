@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Button, HandNote, Tape } from '@/components/studio';
+import { Button, Chip, HandNote, Tape, TAPE_COLORS } from '@/components/studio';
 import { TemplateGrid } from '@/components/site/TemplateGrid';
 import { listPublicTemplates } from '@/lib/db/queries';
 import { MEDIUMS } from '@/lib/plan';
@@ -23,6 +23,9 @@ const STEPS = [
   { title: 'Print it and make it', text: 'Print the sketch, buy the colors on the list and follow the steps, one at a time.' },
 ];
 
+// studio-allow: the colors in the sample picture
+const SWATCHES = ['#e7b45c', '#7a9a5a', '#3e5f45', '#9db7c9', '#d97b4a'];
+
 export default async function Home() {
   const recent = await listPublicTemplates({ limit: 8 }).catch(() => []);
 
@@ -39,30 +42,31 @@ export default async function Home() {
           </ul>
           <form action="/create" className={styles.prompt}>
             <label htmlFor="idea" className="sr-only">Your idea</label>
+            {/* studio-allow: one box holding an input and its button, used once */}
             <input id="idea" name="idea" className={styles.promptInput} placeholder="A fox curled up in a teacup, autumn leaves…" autoComplete="off" />
             <Button type="submit">Start a piece →</Button>
           </form>
           <div className={styles.mediums}>
             {MEDIUMS.map((medium) => (
-              <Link key={medium.id} href={`/create?medium=${medium.id}`} className={styles.medium}>{medium.label}</Link>
+              <Chip key={medium.id} href={`/create?medium=${medium.id}`}>{medium.label}</Chip>
             ))}
           </div>
         </div>
 
-        <div className={styles.table} aria-hidden="true">
+        <div className={styles.table} aria-hidden="true" data-studio-overlap="">
           <div className={styles.sheet} style={{ '--r': '-5deg', '--d': '0.1s', left: '0%', top: '6%', width: '58%', height: 280 } as React.CSSProperties}>
-            <Tape className={styles.tape} size="sm" color="#e7b45c" />
+            <Tape className={styles.tape} size="sm" color={TAPE_COLORS[0]} />
             <Image src={meadow} alt="" preload sizes="(max-width: 900px) 60vw, 420px" />
             <span className={styles.caption}>a sketch to work from</span>
           </div>
           <div className={styles.sheet} style={{ '--r': '4deg', '--d': '0.3s', right: '0%', top: '14%', width: '50%', height: 250 } as React.CSSProperties}>
-            <Tape className={styles.tape} angle={5} size="sm" color="#7fb9a8" />
+            <Tape className={styles.tape} angle={5} size="sm" color={TAPE_COLORS[1]} />
             <Image src={landscape} alt="" sizes="(max-width: 900px) 55vw, 360px" />
             <span className={styles.caption}>your idea, painted ✓</span>
           </div>
           <div className={styles.sheet} style={{ '--r': '-1.5deg', '--d': '0.5s', left: '26%', top: '66%', width: '44%', paddingBottom: 34 } as React.CSSProperties}>
             <div className={styles.swatches}>
-              <span style={{ background: '#e7b45c' }} /><span style={{ background: '#7a9a5a' }} /><span style={{ background: '#3e5f45' }} /><span style={{ background: '#9db7c9' }} /><span style={{ background: '#d97b4a' }} />
+              {SWATCHES.map((color) => <span key={color} style={{ background: color }} />)}
             </div>
             <span className={styles.caption}>the colors to buy</span>
           </div>

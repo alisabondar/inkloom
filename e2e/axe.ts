@@ -26,8 +26,9 @@ export async function scan(page: Page): Promise<{ violations: string[]; unjudged
   for (const { rule, selector, reason } of list(results.incomplete)) {
     // "nonBmp" is axe's name for symbols on their own, such as − and ✓. It never judges those.
     if (rule !== 'color-contrast' || reason === 'nonBmp') continue;
-    // Two known gradients: the mint button, whose colors the contrast test covers, and the paint tin.
-    const known = await page.locator(selector).first().evaluate((element) => Boolean(element.closest('[data-studio-gradient]')));
+    // Text axe can't judge, with colors the contrast test covers: on the mint button and the paint tin,
+    // which are gradients, and in the home page's artwork, where sheets of paper overlap.
+    const known = await page.locator(selector).first().evaluate((element) => Boolean(element.closest('[data-studio-gradient], [data-studio-overlap]')));
     if (!known) unjudged.push(`${rule} ${selector}`);
   }
   return { violations: list(results.violations).map(({ rule, selector }) => `${rule} ${selector}`), unjudged };

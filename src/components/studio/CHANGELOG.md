@@ -22,6 +22,7 @@ The first documented version. The components are ready; most screens still have 
 - `Button` with `href` takes link props and passes them on. It used to drop click handlers silently.
 - `Chip` has three forms: a toggle with `active`, a plain button without it, and a link with `href`.
 - `PaintTin` without `onSelect` is one labelled picture. Its colors used to be buttons that did nothing.
+- `Chip` changes color under the pointer. Only the home page's chips did.
 - Every component uses the type scale, so some text is up to 2px larger or smaller.
 
 **Fixed**

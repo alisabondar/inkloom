@@ -1,18 +1,26 @@
 import { expect, test } from '@playwright/test';
 import { scan } from './axe';
 import { hydrated } from './hydrated';
+import { PUBLIC_PAGES, VIEWPORTS } from './pages';
 
-const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
-
-for (const [device, viewport] of Object.entries(VIEWPORTS)) {
-  test(`/studio has no accessibility violations on ${device}`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await page.goto('/studio');
-    await expect(page.locator('[data-ready=true]')).toBeVisible();
-    expect(await scan(page)).toEqual({ violations: [], unjudged: [] });
-    await expect(page.locator('main')).toHaveCount(1);
-  });
+for (const [name, path] of Object.entries(PUBLIC_PAGES).filter(([name]) => name !== 'create')) {
+  for (const [device, viewport] of Object.entries(VIEWPORTS)) {
+    test(`${name} has no accessibility violations on ${device}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(path);
+      if (name === 'studio') await expect(page.locator('[data-ready=true]')).toBeVisible();
+      expect(await scan(page)).toEqual({ violations: [], unjudged: [] });
+      await expect(page.locator('main')).toHaveCount(1);
+    });
+  }
 }
+
+test('gallery filters say which one is current', async ({ page }) => {
+  await page.goto('/gallery?medium=pencil&difficulty=beginner');
+  const filters = page.getByRole('navigation', { name: 'Filter templates' });
+  await expect(filters.locator('[aria-current=true]')).toHaveText(['Pencil', 'beginner']);
+  await expect(filters.locator('[aria-pressed]')).toHaveCount(0);
+});
 
 test('the scan still catches unreadable text on the desk, on paper and in the header', async ({ page }) => {
   await page.goto('/studio');

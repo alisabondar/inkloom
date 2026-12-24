@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { hydrated } from './hydrated';
+import { PUBLIC_PAGES, VIEWPORTS } from './pages';
 
 // Compares public pages with the approved images in __screenshots__. Fonts render differently on each
 // system and the approved images come from Linux, so other systems skip this.
@@ -7,19 +8,10 @@ import { hydrated } from './hydrated';
 test.skip(process.platform !== 'linux', 'The approved images are made on Linux');
 test.describe.configure({ timeout: 60_000 });
 
-const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
 // Chromium leaves an image blank below this height, so /studio is taken in two parts.
 const TALLEST = 16_384;
-const PAGES = {
-  'studio-1': '/studio',
-  'studio-2': '/studio',
-  home: '/',
-  gallery: '/gallery',
-  'gallery-filtered': '/gallery?medium=pencil',
-  signin: '/signin',
-  signup: '/signup',
-  create: '/create',
-};
+const { studio, ...others } = PUBLIC_PAGES;
+const PAGES = { 'studio-1': studio, 'studio-2': studio, ...others };
 
 const HIDE: Record<string, string> = {
   'studio-1': 'article:nth-of-type(n + 12), section[aria-labelledby=maintained]',

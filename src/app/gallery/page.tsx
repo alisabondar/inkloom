@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { HandNote } from '@/components/studio';
+import { Chip, HandNote } from '@/components/studio';
 import { TemplateGrid } from '@/components/site/TemplateGrid';
 import { listPublicTemplates } from '@/lib/db/queries';
 import { MEDIUMS, type Medium } from '@/lib/plan';
@@ -31,20 +30,13 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
       <p className={styles.sub}>Templates people have shared from their studio tables.</p>
 
       <nav className={styles.filters} aria-label="Filter templates">
-        <Link href={hrefWith(current, { medium: undefined })} className={`${styles.filter} ${!medium ? styles.filterActive : ''}`}>All mediums</Link>
+        <Chip href={hrefWith(current, { medium: undefined })} active={!medium}>All mediums</Chip>
         {MEDIUMS.map((m) => (
-          <Link key={m.id} href={hrefWith(current, { medium: m.id })} className={`${styles.filter} ${medium === m.id ? styles.filterActive : ''}`}>{m.label}</Link>
+          <Chip key={m.id} href={hrefWith(current, { medium: m.id })} active={medium === m.id}>{m.label}</Chip>
         ))}
         <span className={styles.divider} aria-hidden="true">|</span>
         {DIFFICULTIES.map((d) => (
-          <Link
-            key={d}
-            href={hrefWith(current, { difficulty: difficulty === d ? undefined : d })}
-            className={`${styles.filter} ${difficulty === d ? styles.filterActive : ''}`}
-            aria-pressed={difficulty === d}
-          >
-            {d}
-          </Link>
+          <Chip key={d} href={hrefWith(current, { difficulty: difficulty === d ? undefined : d })} active={difficulty === d}>{d}</Chip>
         ))}
       </nav>
 

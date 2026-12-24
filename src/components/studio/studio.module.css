@@ -74,6 +74,7 @@
   background: var(--studio-surface-soft); box-shadow: var(--studio-shadow-flat); cursor: pointer;
   text-decoration: none;
 }
+.chip:not(.chipActive):hover { color: var(--studio-ink); background: var(--studio-paper); }
 .chipActive { background: var(--studio-ink); color: var(--studio-paper); box-shadow: 2px 2px 0 var(--studio-mint); }
 
 .slider { margin: 16px 0 18px; }
