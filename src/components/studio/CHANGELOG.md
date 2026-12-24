@@ -2,9 +2,9 @@
 
 Versions follow [semantic versioning](https://semver.org). **Major:** a component, prop or token is removed or renamed. **Minor:** something is added. **Patch:** a fix.
 
-## 1.0.0-beta
+## 1.0.0
 
-The first documented version. Every screen in Inkloom uses it.
+The first release. Every screen in Inkloom uses it.
 
 **Added**
 

@@ -22,7 +22,21 @@ Inkloom is a template studio for artists. Describe an idea (or upload a referenc
 - **Gallery and My projects:** browse public templates by medium and difficulty, and keep your own public or private.
 - **Accounts:** Supabase Auth with email confirmation, password reset, profile and avatar, password change, JSON data export, and account deletion.
 - **Guest demo:** visitors can try it without signing up. Each one gets a private temporary account, so guests never see each other's work. Guests can't publish to the gallery or change profile details, and they lose access to their work when they sign out.
-- **Look:** a "Studio Table" design system of paper, washi tape and hand-written notes, in `src/components/studio`.
+- **Look:** paper, washi tape and hand-written notes, from the [Studio Table design system](#design-system).
+
+## Design system
+
+**[See it live → inkloom.vercel.app/studio](https://inkloom.vercel.app/studio)**
+
+Every screen is made from Studio Table 1.0: 21 React components, and named values for color, type, spacing and shadow. Its page shows each component working, with when to use it, when not to, and how it behaves with a keyboard and a screen reader.
+
+| In the code | Before | Now |
+|---|---|---|
+| Hard-coded colors | 87 | 0 |
+| Fixed font sizes | 89 | 0 |
+| One-off form controls | 16 | 0 |
+
+The exceptions, such as artwork colors, are marked in the code with a reason. CI fails on any other hard-coded value, on text contrast below 4.5:1, on an accessibility violation on a public page, and on a component without docs and a live demo. The [contributor guide](src/components/studio/README.md) and [changelog](src/components/studio/CHANGELOG.md) are with the code.
 
 ## How it works
 
@@ -61,7 +75,7 @@ flowchart LR
 
 - **Unit and component tests (Vitest, React Testing Library):** validation, every processing step, provider ordering and fallback, the rate limit, the plan builder, the create flow, the concepts page and the workspace.
 - **End-to-end smoke tests (Playwright):** run against a production build with no backend, covering the home page, the signed-out create flow, protected routes and 404s.
-- **CI (GitHub Actions):** lint, a check that hard-coded styling doesn't increase, type check, unit tests, then a production build with the end-to-end tests, an accessibility scan of the public pages, and a comparison of the public pages with approved screenshots, on every push and pull request. No secrets are needed. To approve a visual change, run the "Update screenshots" workflow on your branch, look at the images and commit them to `e2e/__screenshots__/`.
+- **CI (GitHub Actions):** lint, a check for hard-coded styling, type check, unit tests, then a production build with the end-to-end tests, an accessibility scan of the public pages, and a comparison of the public pages with approved screenshots, on every push and pull request. No secrets are needed. To approve a visual change, run the "Update screenshots" workflow on your branch, look at the images and commit them to `e2e/__screenshots__/`.
 - **Lighthouse** (production build):
 
   | Home page | Performance | Accessibility | Best practices | SEO |
@@ -136,7 +150,7 @@ Then run `npm run dev` and open [http://localhost:3000](http://localhost:3000).
 npm run dev                  # dev server (Turbopack)
 npm run build && npm start   # production build
 npm run lint
-npm run check:studio         # fails if hard-coded colors, font sizes or raw controls increase
+npm run check:studio         # fails on hard-coded colors, font sizes or raw controls
 npm run typecheck            # generates Next's route and image types, then tsc
 npm test -- --run            # unit and component tests
 npm run test:e2e             # builds, starts on :3100 and runs the Playwright tests (set E2E_PORT if 3100 is taken)

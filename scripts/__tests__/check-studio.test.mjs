@@ -1,5 +1,9 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { compareCounts, nextBaseline, scanSource } from '../check-studio.mjs';
+import { scanSource } from '../check-studio.mjs';
 
 const count = (path, source, rule) => scanSource(path, source).findings.filter((f) => f.rule === rule).length;
 
@@ -51,13 +55,6 @@ describe('scanSource', () => {
   it('rejects an exception with no reason and a block that never ends', () => {
     expect(scanSource('src/app/a.module.css', '/* studio-allow: */\n.a { color: #000; }').errors).toHaveLength(1);
     expect(scanSource('src/app/a.module.css', '/* studio-allow-start: print */\n.a { color: #000; }').errors).toHaveLength(1);
-  });
-});
-
-describe('compareCounts', () => {
-  it('names the rules that rose and fell', () => {
-    const result = compareCounts({ colors: 88, fontSizes: 80, rawControls: 16 }, { colors: 87, fontSizes: 89, rawControls: 16 });
-    expect(result).toEqual({ risen: ['colors'], fallen: ['fontSizes'] });
   });
 });
 
@@ -126,14 +123,33 @@ describe('false alarms', () => {
   });
 });
 
-describe('the baseline', () => {
-  const baseline = { colors: 87, fontSizes: 89, rawControls: 16 };
+describe('the command', () => {
+  const script = resolve('scripts/check-studio.mjs');
+  const run = (css, ...args) => {
+    const root = mkdtempSync(join(tmpdir(), 'check-studio-'));
+    mkdirSync(join(root, 'src/app'), { recursive: true });
+    mkdirSync(join(root, 'src/components'), { recursive: true });
+    writeFileSync(join(root, 'src/app/a.css'), css);
+    const { status, stdout, stderr } = spawnSync(process.execPath, [script, '--root', root, ...args], { encoding: 'utf8' });
+    rmSync(root, { recursive: true });
+    return { status, output: stdout + stderr };
+  };
 
-  it('goes down but never up', () => {
-    expect(nextBaseline({ colors: 88, fontSizes: 80, rawControls: 16 }, baseline)).toEqual({ colors: 87, fontSizes: 80, rawControls: 16 });
+  it('fails on a single hard-coded value and says where it is', () => {
+    const { status, output } = run('.a { color: #fff; }');
+    expect(status).toBe(1);
+    expect(output).toContain('src/app/a.css:1');
   });
 
-  it('treats a missing limit as zero', () => {
-    expect(compareCounts({ colors: 1, fontSizes: 0, rawControls: 0 }, {}).risen).toEqual(['colors']);
+  it('passes when the only one is marked with a reason, and counts it', () => {
+    const { status, output } = run('/* studio-allow: artwork */\n.a { color: #fff; }');
+    expect(status).toBe(0);
+    expect(output).toMatch(/exceptions\s+1\n/);
+  });
+
+  it('fails when an exception has no reason', () => {
+    const { status, output } = run('/* studio-allow */\n.a { color: #fff; }');
+    expect(status).toBe(1);
+    expect(output).toContain('src/app/a.css:1 studio-allow needs a reason');
   });
 });

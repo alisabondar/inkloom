@@ -1,6 +1,6 @@
 # Studio Table
 
-Inkloom's design system: the tokens in [`globals.css`](../../styles/globals.css) and the components in this folder. The `/studio` page shows them all, live, with when to use each one. That page is built from [`docs/index.ts`](docs/index.ts).
+Inkloom's design system: the tokens in [`globals.css`](../../styles/globals.css) and the components in this folder. The [`/studio`](https://inkloom.vercel.app/studio) page shows them all, live, with when to use each one. That page is built from [`docs/index.ts`](docs/index.ts).
 
 ## Principles
 
@@ -25,14 +25,14 @@ Add one when it's used in two places, or when it's a standard control such as a 
 
 | Command | Fails when |
 |---|---|
-| `npm run check:studio` | There are more hard-coded colors, font sizes or one-off controls than before |
+| `npm run check:studio` | There is a hard-coded color, font size or one-off control without a stated reason |
 | `npm run typecheck` | A prop is added, renamed or removed and its docs aren't. It doesn't check the values a doc lists |
 | `npm run test:e2e` | A public page has an accessibility violation, or text whose contrast can't be checked |
 | `npm test -- --run` | Text contrast is below 4.5:1, or a component has no docs or demo |
 
 The screens you need an account for have the same scan in [`signed-in.spec.ts`](../../../e2e/signed-in.spec.ts). CI has no backend, so run it yourself after changing one; the file says how.
 
-After a cleanup, `npm run check:studio -- --write-baseline` saves the lower limits. It never raises them.
+`npm run check:studio -- --list` shows every exception and its reason.
 
 ## Removing something
 

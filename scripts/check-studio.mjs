@@ -1,15 +1,14 @@
-// The Studio Table check: counts styling that bypasses the design system (hard-coded colors, fixed
-// font sizes, and raw form controls outside src/components/studio) and fails when a count rises
-// above scripts/studio-baseline.json. It compares totals, so it can't see one hard-coded value being
-// swapped for another, and it doesn't look at Tailwind classes, which this project doesn't use.
+// The Studio Table check: finds styling that bypasses the design system (hard-coded colors, fixed font
+// sizes, and raw form controls outside src/components/studio) and fails if there is any. It doesn't
+// look at Tailwind classes, which this project doesn't use.
 //
-//   npm run check:studio                        # check the counts
-//   npm run check:studio -- --list              # show every finding
-//   npm run check:studio -- --write-baseline    # save lower limits after a cleanup
+//   npm run check:studio                # check, and show where any problem is
+//   npm run check:studio -- --list      # also show every exception and its reason
+//   node scripts/check-studio.mjs --root <folder>    # check another folder
 //
 // Exceptions need a reason. "studio-allow: <reason>" in a comment covers its own line and the next;
 // "studio-allow-start: <reason>" to "studio-allow-end" covers a block.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -102,18 +101,6 @@ export function scanSource(path, source) {
   return { findings, exceptions, errors };
 }
 
-export function compareCounts(counts, baseline) {
-  return {
-    risen: RULES.filter((rule) => counts[rule] > (baseline[rule] ?? 0)),
-    fallen: RULES.filter((rule) => counts[rule] < baseline[rule]),
-  };
-}
-
-/** The limits to save after a cleanup: they go down with the counts, and never up. */
-export function nextBaseline(counts, baseline) {
-  return Object.fromEntries(RULES.map((rule) => [rule, Math.min(counts[rule], baseline[rule] ?? 0)]));
-}
-
 function sourceFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -123,39 +110,27 @@ function sourceFiles(dir) {
 }
 
 function main(args) {
-  const root = fileURLToPath(new URL("..", import.meta.url));
-  const baselinePath = join(root, "scripts/studio-baseline.json");
+  const rootFlag = args.indexOf("--root");
+  const root = rootFlag < 0 ? fileURLToPath(new URL("..", import.meta.url)) : args[rootFlag + 1];
   const results = ["src/app", "src/components"]
     .flatMap((dir) => sourceFiles(join(root, dir)))
     .map((file) => scanSource(relative(root, file).split(sep).join("/"), readFileSync(file, "utf8")));
   const findings = results.flatMap((result) => result.findings);
   const exceptions = results.flatMap((result) => result.exceptions);
   const errors = results.flatMap((result) => result.errors);
-  const counts = Object.fromEntries(RULES.map((rule) => [rule, findings.filter((finding) => finding.rule === rule).length]));
 
   if (args.includes("--list")) {
-    for (const { rule, path, line, text } of findings) console.log(`${LABELS[rule].padEnd(13)} ${path}:${line}  ${text}`);
-    for (const { path, line, reason } of exceptions) console.log(`${"exception".padEnd(13)} ${path}:${line}  ${reason}`);
+    for (const { path, line, reason } of exceptions) console.log(`${path}:${line}  ${reason}`);
     console.log("");
   }
-  let baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
-  if (args.includes("--write-baseline")) {
-    baseline = nextBaseline(counts, baseline);
-    writeFileSync(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);
-  }
   console.log("Studio check");
-  for (const rule of RULES) console.log(`  ${LABELS[rule].padEnd(13)} ${counts[rule]} (limit ${baseline[rule] ?? 0})`);
+  for (const rule of RULES) console.log(`  ${LABELS[rule].padEnd(13)} ${findings.filter((finding) => finding.rule === rule).length}`);
   console.log(`  ${"exceptions".padEnd(13)} ${exceptions.length}`);
 
-  const { risen, fallen } = compareCounts(counts, baseline);
+  for (const { rule, path, line, text } of findings) console.error(`${path}:${line} ${LABELS[rule]}: ${text}`);
   errors.forEach((error) => console.error(error));
-  if (risen.length) console.error(`Too many: ${risen.map((rule) => LABELS[rule]).join(", ")}. Use a --studio- token or a studio component instead.`);
-  if (risen.length || errors.length) {
-    console.error("Run npm run check:studio -- --list to see where.");
-    process.exitCode = 1;
-  } else if (fallen.length) {
-    console.log("Lower the limit: npm run check:studio -- --write-baseline");
-  }
+  if (findings.length) console.error("Use a --studio- token or a studio component, or give the reason in a studio-allow comment.");
+  if (findings.length || errors.length) process.exitCode = 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2));

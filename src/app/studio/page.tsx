@@ -3,7 +3,6 @@ import { HandNote, Paper } from '@/components/studio';
 import { DOCS } from '@/components/studio/docs';
 import type { PropDoc } from '@/components/studio/docs/types';
 import { STUDIO_VERSION } from '@/components/studio/version';
-import counts from '../../../scripts/studio-baseline.json';
 import { ContrastNote } from './ContrastNote';
 import { Demo } from './Demos';
 import { SampleTemplate } from './SampleTemplate';
@@ -12,8 +11,6 @@ import styles from './studio-page.module.css';
 export const metadata: Metadata = {
   title: 'Design system',
   description: 'The colors, type and controls every Inkloom screen is made from.',
-  // Hidden from search until version 1.0.0.
-  robots: { index: false, follow: false },
 };
 
 const SOURCE = 'https://github.com/alisabondar/inkloom/tree/main/src/components/studio';
@@ -55,15 +52,15 @@ const TYPE_CLASS: Record<string, string> = { title: styles.display, text: styles
 const SPACES = [4, 8, 12, 16, 20, 24, 32, 48];
 const SHADOWS = ['flat', 'card', 'sheet', 'offset'];
 
-// Counted by scripts/check-studio.mjs before the work began.
+// Counted by scripts/check-studio.mjs before the work began. That check now fails unless all three are 0.
 const REPLACED = [
-  { what: 'Hard-coded colors', before: 87, now: counts.colors },
-  { what: 'Fixed font sizes', before: 89, now: counts.fontSizes },
-  { what: 'One-off form controls', before: 16, now: counts.rawControls },
+  { what: 'Hard-coded colors', before: 87 },
+  { what: 'Fixed font sizes', before: 89 },
+  { what: 'One-off form controls', before: 16 },
 ];
 
 const CHECKS = [
-  'No new hard-coded colors, font sizes or one-off controls',
+  'No hard-coded colors, font sizes or one-off controls without a stated reason',
   'Text contrast of at least 4.5:1',
   'No accessibility violations on any page you can open signed out, at desktop or phone width',
   'Every component has an entry and a live demo on this page',
@@ -175,14 +172,14 @@ export default function StudioPage() {
         <h2 id="maintained" className={styles.heading}>How it’s maintained</h2>
         <div className={styles.columns}>
           <Paper className={styles.sheet}>
-            <h3 className={styles.subheading}>What the system replaces</h3>
+            <h3 className={styles.subheading}>What the system replaced</h3>
             <table className={styles.numbers}>
-              <thead><tr><th scope="col">In the code</th><th scope="col">Before</th><th scope="col">Now</th><th scope="col">Target</th></tr></thead>
+              <thead><tr><th scope="col">In the code</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
               <tbody>
-                {REPLACED.map(({ what, before, now }) => <tr key={what}><th scope="row">{what}</th><td>{before}</td><td>{now}</td><td>0*</td></tr>)}
+                {REPLACED.map(({ what, before }) => <tr key={what}><th scope="row">{what}</th><td>{before}</td><td>0*</td></tr>)}
               </tbody>
             </table>
-            <p className={styles.note}>Every screen now uses the system. *Apart from exceptions marked in the code with a reason.</p>
+            <p className={styles.note}>Every screen uses the system. *Apart from exceptions marked in the code with a reason.</p>
           </Paper>
           <Paper className={styles.sheet}>
             <h3 className={styles.subheading}>Checked on every change</h3>

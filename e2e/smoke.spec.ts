@@ -52,7 +52,7 @@ test('the design system page works on a phone, with live components', async ({ p
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/studio');
   await expect(page.getByRole('heading', { level: 1, name: 'Studio Table' })).toBeVisible();
-  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  await expect(page.locator('meta[name=robots]')).toHaveCount(0);
   await expect(page.locator('[data-ready=true]')).toBeVisible();
   // Read from the live tokens, so it only appears once the page is running in the browser.
   await expect(page.getByText('5.0:1 on desk')).toBeVisible();
@@ -75,4 +75,14 @@ test('option cards in a row line up, even when one has more text', async ({ page
   }));
   expect(tops).toHaveLength(3);
   expect(new Set(tops).size, `title tops: ${tops}`).toBe(1);
+});
+
+test('the footer leads to the design system page, and fits a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(sideways).toBe(0);
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Design system' }).click();
+  await expect(page).toHaveURL(/\/studio$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Studio Table' })).toBeVisible();
 });
