@@ -2,7 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/app/actions/templates', () => ({ saveTemplateAction: vi.fn(async () => ({})) }));
+const saveTemplateAction = vi.hoisted(() => vi.fn(async () => ({})));
+vi.mock('@/app/actions/templates', () => ({ saveTemplateAction }));
 
 import { ConceptsStage } from '../concepts/ConceptsStage';
 
@@ -68,5 +69,23 @@ describe('ConceptsStage', () => {
     render(<ConceptsStage ids={IDS} idea="Lighthouse" medium="acrylic" title="" pollMs={10_000} />);
     const retry = await screen.findByRole('link', { name: /try again/i });
     expect(retry).toHaveAttribute('href', '/create?medium=acrylic&idea=Lighthouse');
+  });
+
+  it('names a chosen concept once and says it is pressed', async () => {
+    mockFetch(Object.fromEntries(IDS.map((id) => [id, { status: 'succeeded', imageUrl: `https://img/${id}` }])));
+    render(<ConceptsStage ids={IDS} idea="Fox" medium="pencil" title="" pollMs={10_000} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Concept 2' }));
+    expect(screen.getByRole('button', { name: 'Concept 2' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Concept 1' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('links a title error to the title and reads it out', async () => {
+    saveTemplateAction.mockResolvedValue({ fieldErrors: { title: 'Add a title' } });
+    mockFetch({ a: { status: 'succeeded', imageUrl: 'https://img/a' } });
+    render(<ConceptsStage ids={['a']} idea="Fox" medium="pencil" title="" pollMs={10_000} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Concept 1' }));
+    fireEvent.submit(screen.getByRole('form', { name: /use this concept/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Add a title');
+    expect(screen.getByLabelText('Title')).toHaveAccessibleDescription('Add a title');
   });
 });

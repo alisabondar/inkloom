@@ -5,7 +5,7 @@ import { useFormAction } from '@/components/site/useFormAction';
 import { saveTemplateAction } from '@/app/actions/templates';
 import type { Difficulty } from '@/lib/processing';
 import type { Medium } from '@/lib/plan';
-import { Button, Chip, HandNote, Paper, Tape } from '@/components/studio';
+import { Alert, Button, Chip, Field, HandNote, OptionCard, Paper, Tape, TAPE_COLORS } from '@/components/studio';
 import { StepIndicator } from '../StepIndicator';
 import styles from '../create.module.css';
 
@@ -14,7 +14,6 @@ export interface Concept { id: string; status: ConceptStatus; error: string | nu
 
 const POLL_MS = 2000;
 const DIFFICULTIES: Difficulty[] = ['beginner', 'intermediate', 'advanced'];
-const TAPE_COLORS = ['#7fb9a8', '#d97b4a', '#e7b45c', '#9db7c9'];
 const finished = (c: Concept) => c.status === 'succeeded' || c.status === 'failed';
 
 export interface ConceptsStageProps { ids: string[]; idea: string; medium: Medium | null; title: string; pollMs?: number }
@@ -122,7 +121,7 @@ export function ConceptsStage({ ids, idea, medium, title, pollMs = POLL_MS }: Co
           {!allDone && <p className={styles.notice}>You can leave this page. We&apos;ll keep painting and your concepts will be waiting.</p>}
           {allFailed && (
             <>
-              <p className={styles.error}>None of the concepts could be painted.</p>
+              <Alert tone="danger">None of the concepts could be painted.</Alert>
               <div className={styles.actions}><Button href={retryHref}>Try again</Button></div>
             </>
           )}
@@ -152,17 +151,14 @@ function ConceptSlot({ concept, index, selected, onSelect }: { concept: Concept;
   const label = `Concept ${index + 1}`;
   if (concept.status === 'succeeded' && concept.imageUrl) {
     return (
-      <button
-        type="button"
-        className={[styles.slot, selected && styles.slotSelected].filter(Boolean).join(' ')}
-        aria-pressed={selected}
-        aria-label={`${label}${selected ? ' (selected)' : ''}`}
-        onClick={onSelect}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-        <img src={concept.imageUrl} alt="" />
-        <span className={styles.slotLabel}>{selected ? `✓ ${label}` : label}</span>
-      </button>
+      <OptionCard
+        title={label}
+        layout="picture"
+        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
+        image={<img src={concept.imageUrl} alt="" />}
+        selected={selected}
+        onSelect={onSelect}
+      />
     );
   }
   if (concept.status === 'failed' || concept.status === 'succeeded') {
@@ -196,11 +192,16 @@ function SavePanel({ generationId, defaultTitle }: { generationId: string; defau
         <input type="hidden" name="generationId" value={generationId} />
         <input type="hidden" name="difficulty" value={difficulty} />
         <div className={styles.panelGrid}>
-          <div>
-            <label className={styles.label} htmlFor="concept-title">Title</label>
-            <input id="concept-title" name="title" className={styles.input} defaultValue={state.values?.title ?? defaultTitle} maxLength={120} required />
-            {state.fieldErrors?.title && <p className={styles.error}>{state.fieldErrors.title}</p>}
-          </div>
+          <Field
+            id="concept-title"
+            name="title"
+            label="Title"
+            defaultValue={state.values?.title ?? defaultTitle}
+            maxLength={120}
+            required
+            error={state.fieldErrors?.title}
+            announceError
+          />
           <div>
             <span className={styles.label} id="concept-difficulty">Difficulty</span>
             <div className={styles.chips} role="group" aria-labelledby="concept-difficulty">
@@ -210,7 +211,7 @@ function SavePanel({ generationId, defaultTitle }: { generationId: string; defau
             </div>
           </div>
         </div>
-        {state.error && <p className={styles.error} role="alert">{state.error}</p>}
+        {state.error && <Alert tone="danger" className={styles.saveError}>{state.error}</Alert>}
         <div className={styles.actions}>
           <Button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Use this concept →'}</Button>
         </div>

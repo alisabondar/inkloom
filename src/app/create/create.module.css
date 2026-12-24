@@ -15,11 +15,8 @@
 
 .composer { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .label { display: block; font-weight: 700; font-size: var(--studio-text-sm); margin: 0 0 6px; }
-.input { width: 100%; box-sizing: border-box; font: inherit; color: var(--studio-ink); background: var(--studio-field); border: 0; border-bottom: 1.5px solid var(--studio-pencil); border-radius: var(--studio-radius-sm) var(--studio-radius-sm) 0 0; padding: 10px 12px; }
-.input:focus { outline: 2px solid var(--studio-teal); outline-offset: 2px; }
 .field { margin-bottom: 16px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
-.error { color: var(--studio-danger); font-size: var(--studio-text-sm); font-weight: 600; margin: 6px 0 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 20px; }
 .photoBox { display: grid; gap: 10px; }
 .photoPreview { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--studio-radius-sm); background: var(--studio-paper); }
@@ -36,11 +33,6 @@
 .stageMark { font-family: var(--studio-font-hand); font-size: var(--studio-hand-lg); line-height: 1; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .slot { position: relative; aspect-ratio: 1; border-radius: var(--studio-radius-sm); background: var(--studio-paper); box-shadow: var(--studio-shadow-card); overflow: hidden; border: 0; padding: 0; font: inherit; color: inherit; display: grid; place-items: center; }
-button.slot { cursor: pointer; }
-button.slot:focus-visible { outline: 2px solid var(--studio-teal); outline-offset: 3px; }
-.slotSelected { box-shadow: 0 0 0 3px var(--studio-teal), var(--studio-shadow-card); }
-.slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.slotLabel { position: absolute; left: 10px; bottom: 8px; font-family: var(--studio-font-hand); font-size: var(--studio-hand-md); color: var(--studio-ink); background: var(--studio-paper); padding: 0 8px; border-radius: 4px; }
 .tapes { position: absolute; inset: 0; display: flex; gap: 6px; align-items: center; justify-content: center; }
 .tapes > * { position: static; animation: tapePulse 1.6s var(--studio-ease, ease) infinite alternate; }
 .tapes > *:nth-child(2) { animation-delay: .5s; }
@@ -50,6 +42,7 @@ button.slot:focus-visible { outline: 2px solid var(--studio-teal); outline-offse
 .failed strong { display: block; font-family: var(--studio-font-display); font-size: var(--studio-title-sm); color: var(--studio-danger); margin-bottom: 4px; }
 .panel { margin-top: 22px; }
 .panelGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: end; }
+.saveError { margin-top: 14px; }
 .notice { margin-top: 14px; font-size: var(--studio-text-sm); color: var(--studio-ink-soft); }
 
 
