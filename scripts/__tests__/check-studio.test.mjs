@@ -123,6 +123,29 @@ describe('false alarms', () => {
   });
 });
 
+describe('gaps found in review', () => {
+  it('counts named colors given to color props and styles in components', () => {
+    expect(count('src/app/a.tsx', `<p style={{ color: 'red' }} /><path fill="white" stroke={on ? 'black' : 'none'} />`, 'colors')).toBe(3);
+    expect(count('src/app/a.tsx', `<p style={{ backgroundColor: 'rebeccapurple', border: '1px solid darkred' }} />`, 'colors')).toBe(2);
+  });
+
+  it('leaves tokens, names and prose in components alone', () => {
+    expect(count('src/app/a.tsx', `<Tape color="var(--studio-teal)" /><Image fill alt="a red barn" />; const c = { name: 'teal', use: 'Links' };`, 'colors')).toBe(0);
+    expect(count('src/app/a.tsx', `drawGrid({ color: studioToken('teal') }); const props = { color: { type: 'string', note: 'Teal by default' } };`, 'colors')).toBe(0);
+  });
+
+  it('knows every CSS color name and length unit', () => {
+    expect(count('src/app/a.css', '.a { color: darkred; background: rebeccapurple; }', 'colors')).toBe(2);
+    expect(count('src/app/a.css', '.a { font-size: 2ch; } .b { font-size: 3cqw; } .c { font-size: 4vmin; }', 'fontSizes')).toBe(3);
+  });
+
+  it('rejects a misspelled marker instead of reading it as a reason', () => {
+    const { findings, errors } = scanSource('src/app/a.css', '/* studio-allow-begin: art */\n.a { color: #fff; }');
+    expect(findings).toHaveLength(1);
+    expect(errors).toEqual(['src/app/a.css:1 studio-allow-begin is not a marker']);
+  });
+});
+
 describe('the command', () => {
   const script = resolve('scripts/check-studio.mjs');
   const run = (css, ...args) => {

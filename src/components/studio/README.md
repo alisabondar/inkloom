@@ -27,7 +27,7 @@ Add one when it's used in two places, or when it's a standard control such as a 
 |---|---|
 | `npm run check:studio` | There is a hard-coded color, font size or one-off control without a stated reason |
 | `npm run typecheck` | A prop is added, renamed or removed and its docs aren't. It doesn't check the values a doc lists |
-| `npm run test:e2e` | A public page has an accessibility violation, or text whose contrast can't be checked |
+| `npm run test:e2e` | A public page that needs no saved data has an accessibility violation, or text whose contrast can't be checked |
 | `npm test -- --run` | Text contrast is below 4.5:1, or a component has no docs or demo |
 
 The screens you need an account for have the same scan in [`signed-in.spec.ts`](../../../e2e/signed-in.spec.ts). CI has no backend, so run it yourself after changing one; the file says how.

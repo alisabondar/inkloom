@@ -36,7 +36,7 @@ Every screen is made from Studio Table 1.0: 21 React components, and named value
 | Fixed font sizes | 89 | 0 |
 | One-off form controls | 16 | 0 |
 
-The exceptions, such as artwork colors, are marked in the code with a reason. CI fails on any other hard-coded value, on text contrast below 4.5:1, on an accessibility violation on a public page, and on a component without docs and a live demo. The [contributor guide](src/components/studio/README.md) and [changelog](src/components/studio/CHANGELOG.md) are with the code.
+The exceptions, such as artwork colors, are marked in the code with a reason. CI fails on any other hard-coded color, font size or form control, on text contrast below 4.5:1, on an accessibility violation on the public pages that need no saved data, and on a component without docs and a live demo. The [contributor guide](src/components/studio/README.md) and [changelog](src/components/studio/CHANGELOG.md) are with the code.
 
 ## How it works
 
@@ -76,12 +76,12 @@ flowchart LR
 - **Unit and component tests (Vitest, React Testing Library):** validation, every processing step, provider ordering and fallback, the rate limit, the plan builder, the create flow, the concepts page and the workspace.
 - **End-to-end smoke tests (Playwright):** run against a production build with no backend, covering the home page, the signed-out create flow, protected routes and 404s.
 - **CI (GitHub Actions):** lint, a check for hard-coded styling, type check, unit tests, then a production build with the end-to-end tests, an accessibility scan of the public pages, and a comparison of the public pages with approved screenshots, on every push and pull request. No secrets are needed. To approve a visual change, run the "Update screenshots" workflow on your branch, look at the images and commit them to `e2e/__screenshots__/`.
-- **Lighthouse** (production build):
+- **Lighthouse** (live site, December 2026; mobile is the lowest of three runs):
 
   | Home page | Performance | Accessibility | Best practices | SEO |
   |---|---|---|---|---|
   | Desktop | 100 | 100 | 100 | 100 |
-  | Mobile | 97 | 100 | 100 | 100 |
+  | Mobile | 98 | 100 | 100 | 100 |
 
 ## Tech stack
 

@@ -19,8 +19,28 @@ const RULES = Object.keys(LABELS);
 // numbers. color-mix() isn't listed, because mixing two tokens is fine.
 const COLOR = /(?<![&\w])(?<!href=["'{]*)(?<!url\(["']?)#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.]|\bcolor\(\s*[a-z]/gi;
 const CSS_DECLARATION = /(?<![-\w])([-a-z]+)\s*:\s*([^;{}]+)/gi;
-const NAMED_COLOR = /(?<![-\w#.])(?:black|white|gr[ae]y|silver|red|maroon|orange|gold|yellow|green|lime|olive|teal|cyan|aqua|blue|navy|purple|magenta|fuchsia|pink|brown|beige|ivory|tan|coral|crimson|tomato|salmon|indigo|violet|turquoise)(?![-\w])/gi;
-const FIXED_LENGTH = /(?<![-\w])[\d.]+(?:px|r?em|pt|v[wh]|%)/;
+const COLOR_NAMES = `
+  aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown
+  burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan
+  darkgoldenrod darkgr[ae]y darkgreen darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred
+  darksalmon darkseagreen darkslateblue darkslategr[ae]y darkturquoise darkviolet deeppink deepskyblue
+  dimgr[ae]y dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod
+  gr[ae]y green greenyellow honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen
+  lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgr[ae]y lightgreen lightpink
+  lightsalmon lightseagreen lightskyblue lightslategr[ae]y lightsteelblue lightyellow lime limegreen linen
+  magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue
+  mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite
+  navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred
+  papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown
+  salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategr[ae]y snow springgreen
+  steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen
+`.trim().split(/\s+/).join("|");
+const NAMED_COLOR = new RegExp(`(?<![-\\w#.])(?:${COLOR_NAMES})(?![-\\w])`, "gi");
+// A color prop or style in a component, with its value: a string, an expression in braces, or the rest of
+// the entry. An object after a colon isn't a color, and neither is a token's name given to studioToken().
+const JSX_COLOR = /\b(?:\w*color|background\w*|border\w*|outline\w*|\w*shadow|fill|stroke)\s*(?:=(?!=)|:(?!\s*\{))\s*("[^"\n]*"|'[^'\n]*'|\{[^}\n]*\}|[^,}\n]+)/gi;
+const QUOTED = /(["'`])(.*?)\1/g;
+const FIXED_LENGTH = /(?<![-\w])[\d.]+(?:px|r?em|r?ex|r?ch|r?cap|r?ic|r?lh|[sld]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max)|pt|pc|cm|mm|in|q|%)/i;
 const SIZE_KEYWORD = /^(?:(?:xx?|xxx)-(?:small|large)|small|medium|large|smaller|larger)\b/;
 const JSX_FONT_SIZE = /\bfontSize\s*[:=]\s*([^,}\n]+)/g;
 const JSX_FONT = /\bfont\s*:\s*(["'`][^"'`\n]*)/g;
@@ -46,6 +66,10 @@ function readExceptions(path, lines) {
     if (kind === "-end") {
       if (!open) errors.push(`${path}:${line} studio-allow-end has no start`);
       open = null;
+      return;
+    }
+    if (/^-/.test(rest)) {
+      errors.push(`${path}:${line} studio-allow${rest.match(/^[-\w]+/)[0]} is not a marker`);
       return;
     }
     const reason = rest.replace(/\*\/.*$/, "").trim();
@@ -88,6 +112,11 @@ export function scanSource(path, source) {
       if ((property === "font" || property === "font-size") && fixed) add("fontSizes", match.index, text);
     }
   } else {
+    for (const match of code.matchAll(JSX_COLOR)) {
+      for (const [, , string] of match[1].replace(/studioToken\([^)]*\)/g, "").matchAll(QUOTED)) {
+        for (const name of string.matchAll(NAMED_COLOR)) add("colors", match.index, name[0]);
+      }
+    }
     // A digit that isn't part of a token's name, such as --studio-washi-1.
     for (const match of code.matchAll(JSX_FONT_SIZE)) if (/(?<![-\w])[\d.]*\d/.test(match[1])) add("fontSizes", match.index, match[0]);
     for (const match of code.matchAll(JSX_FONT)) if (FIXED_LENGTH.test(match[1])) add("fontSizes", match.index, match[0]);
