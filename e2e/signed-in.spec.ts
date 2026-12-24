@@ -132,6 +132,23 @@ test('real-size sheets print at true inches, one to a page, on Letter and A4', a
   }
 });
 
+test('Print waits while the sheet is redrawn, so it never prints the old picture', async ({ page }) => {
+  await page.route('**/t/*', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+  await openWorkspace(page);
+  await hydrated(page);
+  const print = page.getByRole('button', { name: 'Print pack' });
+  await expect(print).toBeEnabled();
+  const other = page.getByRole('group', { name: 'Starting point' }).getByRole('button', { pressed: false }).first();
+  const during = await other.evaluate(async (button: HTMLButtonElement) => {
+    button.click();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const printButton = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Print pack')!;
+    return { redrawing: document.body.innerText.includes('redrawing…'), printDisabled: printButton.disabled };
+  });
+  expect(during).toEqual({ redrawing: true, printDisabled: true });
+  await expect(print).toBeEnabled();
+});
+
 // These restyle a studio button, so they depend on winning over its own styles.
 test('Sign out and Copy plan keep their own padding', async ({ page }) => {
   await openWorkspace(page);

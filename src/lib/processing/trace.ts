@@ -14,6 +14,8 @@ export interface TracedLine {
 const SMOOTHING_PASSES = 3;
 /** How far, in pixels, a point can be from the simplified line before it's kept. */
 const TOLERANCE = 0.3;
+/** How far, in pixels, a rounded corner may stray from the real one. */
+const CORNER = 0.5;
 
 /**
  * Follows 1px black lines from pixel to pixel. Lines run between ends and crossings; a loop with
@@ -115,12 +117,30 @@ function simplify(points: Point[]): Point[] {
 
 const at = ([x, y]: Point) => `${Number(x.toFixed(1))} ${Number(y.toFixed(1))}`;
 
-/** Curves through the midpoints between points, so the line has no corners. */
+/** The place on the way from one point to another, `distance` pixels along. */
+function towards(from: Point, to: Point, distance: number): Point {
+  const share = distance / Math.hypot(to[0] - from[0], to[1] - from[1]);
+  return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+}
+
+/**
+ * Rounds each point into a curve that starts and ends at most halfway to its neighbors. Where long
+ * straight edges meet it starts closer, so the line never strays from the corner by more than CORNER.
+ */
 function toPath(points: Point[]): string {
   let d = `M${at(points[0])}`;
   for (let i = 1; i < points.length - 1; i++) {
-    const [point, next] = [points[i], points[i + 1]];
-    d += `Q${at(point)} ${at([(point[0] + next[0]) / 2, (point[1] + next[1]) / 2])}`;
+    const [before, point, next] = [points[i - 1], points[i], points[i + 1]];
+    const into = Math.hypot(point[0] - before[0], point[1] - before[1]);
+    const out = Math.hypot(next[0] - point[0], next[1] - point[1]);
+    if (into < 1e-6 || out < 1e-6) continue;
+    // Half the length of the two unit steps added up: 0 when the line goes straight on, 1 when it turns back.
+    const [a, b] = [towards(point, before, 1), towards(point, next, 1)];
+    const turn = Math.hypot(a[0] + b[0] - 2 * point[0], a[1] + b[1] - 2 * point[1]) / 2;
+    const reach = turn > 0 ? (2 * CORNER) / turn : Infinity;
+    const start = at(towards(point, before, Math.min(into / 2, reach)));
+    if (!d.endsWith(` ${start}`) && d !== `M${start}`) d += `L${start}`;
+    d += `Q${at(point)} ${at(towards(point, next, Math.min(out / 2, reach)))}`;
   }
   return `${d}L${at(points[points.length - 1])}`;
 }

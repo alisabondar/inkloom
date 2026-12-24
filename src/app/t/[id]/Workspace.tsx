@@ -320,7 +320,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
     ]).then(([page, underlay]) => { if (live) setFlattened({ request, page, underlay }); });
     return () => { live = false; };
   }, [printRequest]);
-  const canPrint = flattened?.request === printRequest;
+  const canPrint = !busy && flattened?.request === printRequest;
 
   const underlayUrl = flattened?.underlay ?? '';
   const canMirror = TRANSFER_MEDIUMS.includes(template.medium);
@@ -517,6 +517,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
               {isRealSize && canMirror && (
                 <p className={styles.mirror}><Chip active={mirrored} onClick={() => setMirrored((on) => !on)}>Mirror for transfer</Chip></p>
               )}
+              {isRealSize && <p className={styles.printNote}>When you print, choose 100% or “Actual size” and keep the default margins.</p>}
             </div>
             <div className={styles.exports}>
               <Button onClick={downloadPng} disabled={!layerData}>Download PNG</Button>

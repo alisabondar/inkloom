@@ -105,7 +105,7 @@ function RealSizePages({ title, mediumLabel, imageUrl, realSize }: { title: stri
           </div>
           <p>
             Print at 100% or “Actual size”, not “Fit to page”. Check the 2-inch line on a sheet with a ruler.
-            Cut along each solid line, lay that edge on the dashed line of the sheet before it, and tape.
+            Cut along each solid line. In number order, lay that edge on the dashed line of the sheet to its left or above it, and tape.
           </p>
         </section>
       )}

@@ -48,6 +48,7 @@ describe('PrintPack', () => {
     expect(within(map).getAllByTestId('map-cell').map((cell) => cell.textContent)).toEqual(['1', '2', '3', '4']);
     expect(map).toHaveTextContent('12 × 12 in · 4 sheets');
     expect(map).toHaveTextContent('Print at 100% or “Actual size”');
+    expect(map).toHaveTextContent('the sheet to its left or above it');
   });
 
   it('marks where to cut, and where the next sheet starts', () => {

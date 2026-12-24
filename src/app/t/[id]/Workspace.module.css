@@ -75,6 +75,7 @@
 .printSection { margin-bottom: 16px; }
 .clipboard .printing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mirror { margin: 10px 0 0; }
+.printNote { margin: 10px 0 0; font-size: var(--studio-text-sm); color: var(--studio-ink-soft); text-wrap: pretty; }
 .exports, .owner { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The two exports stack at full width so neither wraps on its own. */
 .exports { flex-direction: column; }

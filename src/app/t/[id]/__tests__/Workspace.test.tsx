@@ -205,10 +205,13 @@ describe('Workspace', () => {
   it('prints one page unless real size is chosen', () => {
     render(<Workspace template={template} isOwner />);
     const printing = within(screen.getByRole('radiogroup', { name: 'Printing' }));
+    const advice = () => screen.queryByText(/choose 100% or “Actual size”/);
+    expect(advice()).toBeNull();
     expect(printing.getByRole('radio', { name: /one page/i })).toBeChecked();
     fireEvent.click(printing.getByRole('radio', { name: /real size/i }));
     expect(printing.getByRole('radio', { name: /real size/i })).toBeChecked();
     expect(printing.getByRole('radio', { name: /one page/i })).not.toBeChecked();
+    expect(advice()).toBeVisible();
   });
 
   it.each(['embroidery', 'tattoo'] as const)('offers a mirror for %s transfers, at real size only', (medium) => {
