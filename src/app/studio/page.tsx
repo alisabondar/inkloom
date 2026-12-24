@@ -65,7 +65,7 @@ const REPLACED = [
 const CHECKS = [
   'No new hard-coded colors, font sizes or one-off controls',
   'Text contrast of at least 4.5:1',
-  'No accessibility violations on this page, home, gallery, sign-in or create, at desktop or phone width',
+  'No accessibility violations on any page you can open signed out, at desktop or phone width',
   'Every component has an entry and a live demo on this page',
   'Every prop a component adds is documented under its current name',
 ];

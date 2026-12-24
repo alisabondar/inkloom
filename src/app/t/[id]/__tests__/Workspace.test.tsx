@@ -171,7 +171,7 @@ describe('Workspace', () => {
     expect(screen.getByRole('button', { name: /simple/i })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('keeps a space for each starting point picture before it loads', () => {
+  it('has a slot for each starting point picture before it loads', () => {
     render(<Workspace template={template} isOwner />);
     expect(screen.getAllByTestId('preset-picture')).toHaveLength(3);
   });

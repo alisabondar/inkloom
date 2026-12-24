@@ -426,7 +426,7 @@ for (let i = 0; i < 2; i += 1) {
 }
 await wait(800);
 // The thread list: DMC numbers that link to the shop, and a one-click copy.
-const threads = page.getByRole("button", { name: /^Copy (DMC|the shopping list)/ });
+const threads = page.getByRole("button", { name: /^Copy (DMC|shopping list)/ });
 if (await threads.count()) {
   await threads.nth(1).evaluate((el) => el.scrollIntoView({ block: "center", behavior: "smooth" }));
   await wait(1400);
