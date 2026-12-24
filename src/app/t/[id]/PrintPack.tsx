@@ -1,6 +1,132 @@
 import { formatMinutes, type ProjectPlan } from '@/lib/plan';
+import type { TracedLine } from '@/lib/processing';
+import { SHEET, sheetLayout, type Sheet, type SheetLayout } from '@/lib/sheets';
 import type { ShoppingColor } from '@/lib/shopping';
 import styles from './PrintPack.module.css';
+
+const RULER_INCHES = 2;
+const LINE_INCHES = 0.4 / 25.4; // 0.4 mm
+/** On a small design, 0.4 mm lines would run together, so they're never wider than this. */
+const LINE_MAX_PIXELS = 2;
+
+/** Everything needed to print the template at its finished size instead of on one page. */
+export interface RealSize {
+  /** The picture's size in pixels. */
+  picture: { width: number; height: number };
+  /** Finished length of the longest side, in inches. */
+  size: number;
+  /** Empty when the line art is off. */
+  lines: TracedLine[];
+  /** Shading and color, flattened. Empty when both are off. */
+  underlayUrl: string;
+  /** 0 when the grid is off. */
+  gridSize: number;
+  mirrored: boolean;
+  /** Draw the edge of an embroidery hoop, whose diameter is the finished size. */
+  hoop: boolean;
+}
+
+const round = (value: number, places = 2) => Number(value.toFixed(places));
+const inches = (value: number) => `${value}in`;
+
+/** One sheet's part of the artwork, at true size. */
+function SheetArt({ sheet, layout, realSize }: { sheet: Sheet; layout: SheetLayout; realSize: RealSize }) {
+  const { picture, lines, underlayUrl, gridSize, mirrored, hoop } = realSize;
+  const pixels = picture.width / layout.width; // per inch
+  const lineWidth = Math.min(LINE_INCHES * pixels, LINE_MAX_PIXELS);
+  const view = { x: sheet.x * pixels, y: sheet.y * pixels, width: sheet.width * pixels, height: sheet.height * pixels };
+  // The part of the unflipped picture this sheet shows.
+  const left = mirrored ? picture.width - view.x - view.width : view.x;
+  const visible = lines.filter((line) =>
+    line.right >= left - lineWidth && line.left <= left + view.width + lineWidth
+    && line.bottom >= view.y - lineWidth && line.top <= view.y + view.height + lineWidth);
+  const gridLines = Array.from({ length: Math.max(0, gridSize - 1) }, (_, i) => (i + 1) / gridSize);
+
+  return (
+    <svg
+      data-testid="sheet-art"
+      className={styles.art}
+      style={{ width: inches(sheet.width), height: inches(sheet.height) }}
+      viewBox={[view.x, view.y, view.width, view.height].map((value) => round(value)).join(' ')}
+    >
+      <g transform={mirrored ? `translate(${picture.width} 0) scale(-1 1)` : undefined}>
+        {underlayUrl && <image href={underlayUrl} width={picture.width} height={picture.height} />}
+        {visible.length > 0 && <path className={styles.artLine} d={visible.map((line) => line.d).join('')} strokeWidth={round(lineWidth)} />}
+        {gridLines.map((at) => <line key={`x${at}`} className={styles.artGrid} x1={at * picture.width} x2={at * picture.width} y1={0} y2={picture.height} strokeWidth={round(lineWidth)} />)}
+        {gridLines.map((at) => <line key={`y${at}`} className={styles.artGrid} x1={0} x2={picture.width} y1={at * picture.height} y2={at * picture.height} strokeWidth={round(lineWidth)} />)}
+        {hoop && (
+          <circle
+            className={styles.artHoop}
+            cx={picture.width / 2}
+            cy={picture.height / 2}
+            r={Math.max(picture.width, picture.height) / 2}
+            strokeWidth={round(lineWidth)}
+            strokeDasharray={round(pixels / 8)}
+          />
+        )}
+      </g>
+    </svg>
+  );
+}
+
+function RealSizePages({ title, mediumLabel, imageUrl, realSize }: { title: string; mediumLabel: string; imageUrl: string; realSize: RealSize }) {
+  const layout = sheetLayout(realSize.picture, realSize.size);
+  const { sheets, rows, columns, width, height } = layout;
+  const count = sheets.length;
+  const mirrorNote = realSize.mirrored ? ' · mirrored' : '';
+  // Where the next sheet starts, measured from this one's left and top edges.
+  const nextColumn = inches(SHEET.width - SHEET.overlap);
+  const nextRow = inches(SHEET.height - SHEET.overlap);
+
+  return (
+    <>
+      {count > 1 && (
+        <section className={styles.sheet} data-testid="sheet-map">
+          <h1>{title}</h1>
+          <p>{mediumLabel} template · {round(width, 1)} × {round(height, 1)} in · {count} sheets{mirrorNote} · Inkloom</p>
+          <div className={styles.map} style={{ width: inches(round(Math.min(SHEET.width, (6 * width) / height))), aspectRatio: `${width} / ${height}` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {imageUrl && <img src={imageUrl} alt="" className={realSize.mirrored ? styles.flipped : undefined} />}
+            {sheets.map((sheet) => (
+              <span
+                key={sheet.number}
+                data-testid="map-cell"
+                style={{
+                  left: `${(sheet.x / width) * 100}%`,
+                  top: `${(sheet.y / height) * 100}%`,
+                  right: `${sheet.column < columns ? 100 - ((sheet.x + SHEET.width - SHEET.overlap) / width) * 100 : 0}%`,
+                  bottom: `${sheet.row < rows ? 100 - ((sheet.y + SHEET.height - SHEET.overlap) / height) * 100 : 0}%`,
+                }}
+              >
+                <b>{sheet.number}</b>
+              </span>
+            ))}
+          </div>
+          <p>
+            Print at 100% or “Actual size”, not “Fit to page”. Check the 2-inch line on a sheet with a ruler.
+            Cut along each solid line, lay that edge on the dashed line of the sheet before it, and tape.
+          </p>
+        </section>
+      )}
+      {sheets.map((sheet) => (
+        <section key={sheet.number} className={styles.sheet} data-testid="sheet">
+          <p className={styles.sheetLabel}>
+            {title}{count > 1 ? ` · sheet ${sheet.number} of ${count} · row ${sheet.row}, column ${sheet.column}` : ` · ${mediumLabel} template`}{mirrorNote}
+          </p>
+          <div className={styles.artBox} style={{ width: inches(sheet.width), height: inches(sheet.height) }}>
+            <SheetArt sheet={sheet} layout={layout} realSize={realSize} />
+            {sheet.column > 1 && <i data-testid="cut-left" className={styles.cutLeft} />}
+            {sheet.row > 1 && <i data-testid="cut-top" className={styles.cutTop} />}
+            {sheet.column < columns && <i data-testid="next-right" className={styles.nextRight} style={{ left: nextColumn }} />}
+            {sheet.row < rows && <i data-testid="next-below" className={styles.nextBelow} style={{ top: nextRow }} />}
+          </div>
+          <div className={styles.ruler} data-testid="ruler" style={{ width: inches(RULER_INCHES) }} />
+          <p className={styles.rulerNote}>{RULER_INCHES} inches (5.1 cm) when printed at 100%</p>
+        </section>
+      ))}
+    </>
+  );
+}
 
 function valueScale(steps: number) {
   return Array.from({ length: steps }, (_, i) => {
@@ -18,18 +144,22 @@ export function PrintPack(props: {
   fabric?: ShoppingColor;
   valueSteps: number;
   plan: ProjectPlan;
+  /** Leave out to print the template on one page. */
+  realSize?: RealSize;
 }) {
-  const { title, mediumLabel, imageUrl, palette, fabric, valueSteps, plan } = props;
+  const { title, mediumLabel, imageUrl, palette, fabric, valueSteps, plan, realSize } = props;
   // Thread palettes print as a floss legend: DMC numbers in their own aligned column.
   const threads = palette.some((c) => c.code?.startsWith('DMC '));
   return (
     <div className={styles.print} aria-hidden="true">
-      <section className={styles.printPage}>
-        <h1>{title}</h1>
-        <p>{mediumLabel} template · Inkloom</p>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {imageUrl && <img src={imageUrl} alt={`${title} template`} className={styles.printImage} />}
-      </section>
+      {realSize ? <RealSizePages title={title} mediumLabel={mediumLabel} imageUrl={imageUrl} realSize={realSize} /> : (
+        <section className={styles.printPage}>
+          <h1>{title}</h1>
+          <p>{mediumLabel} template · Inkloom</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {imageUrl && <img src={imageUrl} alt={`${title} template`} className={styles.printImage} />}
+        </section>
+      )}
       <section className={styles.printPage}>
         <h2>{threads ? 'Floss legend' : 'Palette'}</h2>
         <table className={styles.legend}>
