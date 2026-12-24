@@ -18,7 +18,7 @@ Inkloom is a template studio for artists. Describe an idea (or upload a referenc
   - **Shopping list:** embroidery colors are matched to the closest DMC floss numbers, and paints show the pigment code printed on the tube. Each color links to a Michaels search, and a dominant background is treated as fabric, not a thread to buy.
   - **Plan:** read a generated project plan with materials, steps and a time estimate that scales with the finished size (hoop or canvas).
   - **Autosave:** every change is saved to the template as you go.
-- **Export:** download a PNG of the visible layers, or print a pack with the template, palette sheet, value scale and plan.
+- **Export:** download a PNG of the visible layers, or print a pack with the template, palette sheet, value scale and plan. The template prints on one page, or at its real size across several sheets with marks for joining them.
 - **Gallery and My projects:** browse public templates by medium and difficulty, and keep your own public or private.
 - **Accounts:** Supabase Auth with email confirmation, password reset, profile and avatar, password change, JSON data export, and account deletion.
 - **Guest demo:** visitors can try it without signing up. Each one gets a private temporary account, so guests never see each other's work. Guests can't publish to the gallery or change profile details, and they lose access to their work when they sign out.
@@ -55,7 +55,7 @@ flowchart LR
 1. **Concepts are background jobs.** A Server Action checks the hourly limit, builds four prompt variations for the medium, inserts four `generations` rows and responds straight away. The jobs run after the response (Next.js `after()`). The concepts page polls a small status endpoint, so the user can leave and come back.
 2. **Providers fail over.** Cloudflare Workers AI and Pixazo both run FLUX.1-schnell. `IMAGE_PROVIDER` picks the primary; if it errors, the other is tried, and the error names every provider that failed.
 3. **Templates are computed in the browser.** The chosen image is processed in a Web Worker (falling back to the main thread), and the newest request wins, so dragging a slider never queues stale work. All processing is pure, deterministic TypeScript in `src/lib/processing`:
-   - **Line art:** Gaussian blur, then Sobel edges, then a percentile threshold. The threshold makes "detail" mean the same thing on low- and high-contrast images. Edges are then thinned to 1px centrelines with Zhang–Suen, and short specks are dropped.
+   - **Line art:** Gaussian blur, then Sobel edges, then a percentile threshold. The threshold makes "detail" mean the same thing on low- and high-contrast images. Edges are then thinned to 1px centrelines with Zhang–Suen, and short specks are dropped. For real-size prints, those centrelines are traced into smooth vector paths, so lines stay sharp on a 36″ canvas.
    - **Values:** posterized greyscale with 2–9 evenly spaced tones.
    - **Palette:** seeded k-means++ over a pixel sample, with each color named after the nearest paint in Lab space (CIE76).
    - **Threads and paints:** each color is matched to the nearest of about 270 DMC floss colors (also CIE76), and colors that land on the same thread or paint are merged so nothing is listed twice.
@@ -224,6 +224,6 @@ docs/history/          design plans and audits from earlier versions
 
 See [BACKLOG.md](BACKLOG.md) for features taken out until they can be done properly (paint by number).
 
-- SVG export (potrace) and tiled large-format printing
+- SVG export
 - Refining a chosen concept ("simpler", "more like this")
 - Remixing gallery templates and a progress journal

@@ -2,18 +2,19 @@
 
 import Link from 'next/link';
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Button, CopyButton, HandNote, LayerCard, OptionGroup, PaintTin, Paper, SnapSlider, Stepper, TabPanel, Tabs, Tape, TAPE_COLORS, TextButton, type SnapStop } from '@/components/studio';
+import { Alert, Button, Chip, CopyButton, HandNote, LayerCard, OptionGroup, PaintTin, Paper, SnapSlider, Stepper, TabPanel, Tabs, Tape, TAPE_COLORS, TextButton, type SnapStop } from '@/components/studio';
 import { studioToken } from '@/components/studio/tokens';
-import { lineArt, settingsForDifficulty, SKETCH_WEIGHT, type Difficulty, type RasterImage } from '@/lib/processing';
+import { lineArt, settingsForDifficulty, SKETCH_WEIGHT, traceLines, type Difficulty, type RasterImage } from '@/lib/processing';
 import { drawGrid, loadRaster, rasterToCanvas, rasterToUrl } from '@/lib/processing/canvas';
 import { buildProjectPlan, fabricColor, formatMinutes, MEDIUMS, planAsText } from '@/lib/plan';
+import { sheetLayout } from '@/lib/sheets';
 import { formatSize, SIZES } from '@/lib/sizes';
 import { copyText, shoppingListText, shoppingPalette } from '@/lib/shopping';
 import type { TemplateCard } from '@/lib/db/queries';
 import type { WorkspaceLayer } from '@/lib/db/types';
 import type { ActionState } from '@/lib/validation';
 import { deleteTemplateAction, setVisibilityAction, updateWorkspaceSettingsAction } from '@/app/actions/templates';
-import { PrintPack } from './PrintPack';
+import { PrintPack, type RealSize } from './PrintPack';
 import { processAll, type ProcessParams, type ProcessResult, type WorkerRequest, type WorkerResponse } from './processing';
 import styles from './Workspace.module.css';
 import { signOutAction } from '@/app/actions/auth';
@@ -22,6 +23,8 @@ const SAVE_DELAY = 800;
 const PROCESS_DELAY = 120;
 const VIEWS = [{ id: 'sheet', label: 'Sheet' }, { id: 'plan', label: 'Plan' }];
 const SINGLE_TOOL_MEDIUMS = ['pencil', 'tattoo'];
+// Iron-on pens and some stencils leave a mirror image, so the print has to start out flipped.
+const TRANSFER_MEDIUMS = ['embroidery', 'tattoo'];
 
 // Presets are the difficulty levels, named by how the template looks.
 const PRESETS: { id: Difficulty; label: string; hint: string }[] = [
@@ -186,7 +189,10 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const [isPublic, setIsPublic] = useState(template.is_public);
   const [view, setView] = useState('sheet');
   const [fineTune, setFineTune] = useState(false);
-  const [printUrl, setPrintUrl] = useState<string>('');
+  const [printing, setPrinting] = useState<'page' | 'real'>('page');
+  const [mirrored, setMirrored] = useState(false);
+  // The flattened pictures for the print pack, and which request they were drawn for.
+  const [flattened, setFlattened] = useState<{ request: object; page: string; underlay: string } | null>(null);
   const process = useProcessor();
   const dirty = useRef(false);
 
@@ -287,18 +293,44 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
     [template.medium, palette, settings.valueSteps, difficulty, result?.regions, settings.size],
   );
 
-  const layerData: Layers | null = source && result
+  const layerData = useMemo((): Layers | null => (source && result
     ? { color: source.url, ...result.urls, width: source.raster.width, height: source.raster.height }
-    : null;
+    : null), [source, result]);
 
-  // Keep a flattened copy ready for the print pack.
+  // Keep flattened copies ready for the print pack: the whole page, and at real size the shading
+  // and color on their own, since the lines and grid are drawn as shapes there.
+  const { layers, gridSize, size } = settings;
+  const isRealSize = printing === 'real';
+  const printRequest = useMemo(
+    () => ({ layerData, layers, gridSize, underlay: isRealSize && (layers.values || layers.color) }),
+    [layerData, layers, gridSize, isRealSize],
+  );
   useEffect(() => {
-    if (!layerData) return;
+    const request = printRequest;
+    if (!request.layerData) return;
     let live = true;
-    composite(layerData, settings.layers, settings.gridSize).then((url) => live && setPrintUrl(url));
+    Promise.all([
+      composite(request.layerData, request.layers, request.gridSize),
+      request.underlay ? composite(request.layerData, { ...request.layers, lines: false, grid: false }, 0) : '',
+    ]).then(([page, underlay]) => { if (live) setFlattened({ request, page, underlay }); });
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, source, settings.layers, settings.gridSize]);
+  }, [printRequest]);
+  const canPrint = flattened?.request === printRequest;
+
+  const underlayUrl = flattened?.underlay ?? '';
+  const canMirror = TRANSFER_MEDIUMS.includes(template.medium);
+  const tracedLines = useMemo(() => (isRealSize && layers.lines && result ? traceLines(result.lines) : []), [isRealSize, layers.lines, result]);
+  const realSize = useMemo((): RealSize | undefined => (isRealSize && source ? {
+    picture: { width: source.raster.width, height: source.raster.height },
+    size,
+    lines: tracedLines,
+    underlayUrl,
+    gridSize: layers.grid ? gridSize : 0,
+    mirrored: canMirror && mirrored,
+    hoop: template.medium === 'embroidery',
+  } : undefined), [isRealSize, source, size, tracedLines, underlayUrl, layers.grid, gridSize, canMirror, mirrored, template.medium]);
+  const sheetCount = source ? sheetLayout(source.raster, size).sheets.length : 0;
+  const realSizeHint = sheetCount ? `${size}″ · ${sheetCount} ${sheetCount === 1 ? 'sheet' : 'sheets'}` : 'true inches';
 
   const downloadPng = async () => {
     if (!layerData) return;
@@ -413,7 +445,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
             </div>
           </TabPanel>
           <TabPanel tabs="workspace" id="plan" value={view} className={styles.panel}>
-            <PlanSheet plan={plan} title={template.title} onPrint={() => window.print()} canPrint={Boolean(layerData)} />
+            <PlanSheet plan={plan} title={template.title} onPrint={() => window.print()} canPrint={canPrint} />
           </TabPanel>
         </div>
 
@@ -463,9 +495,27 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
             <p className={styles.time}>About <b>{timeLabel}</b> of {mediumLabel.toLowerCase()} work</p>
             {saveNote && isOwner && <HandNote className={styles.saved}><span role="status">{saveNote}</span></HandNote>}
             {!isOwner && <HandNote className={styles.saved}>tweak away · changes stay with you</HandNote>}
+            <div>
+              <h2 className={styles.lbl}>Printing</h2>
+              <OptionGroup
+                label="Printing"
+                kind="radio"
+                layout="compact"
+                className={styles.printing}
+                value={printing}
+                onChange={(id) => setPrinting(id as 'page' | 'real')}
+                options={[
+                  { id: 'page', title: 'One page', description: 'fits your paper' },
+                  { id: 'real', title: 'Real size', description: realSizeHint },
+                ]}
+              />
+              {isRealSize && canMirror && (
+                <p className={styles.mirror}><Chip active={mirrored} onClick={() => setMirrored((on) => !on)}>Mirror for transfer</Chip></p>
+              )}
+            </div>
             <div className={styles.exports}>
               <Button onClick={downloadPng} disabled={!layerData}>Download PNG</Button>
-              <Button variant="paper" onClick={() => window.print()} disabled={!layerData}>Print pack</Button>
+              <Button variant="paper" onClick={() => window.print()} disabled={!canPrint}>Print pack</Button>
             </div>
             {isOwner && isGuest && (
               <form action={signOutAction} className={styles.owner} data-testid="guest-note">
@@ -500,11 +550,12 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
       <PrintPack
         title={template.title}
         mediumLabel={mediumLabel}
-        imageUrl={printUrl}
+        imageUrl={flattened?.page ?? ''}
         palette={palette}
         fabric={fabric}
         valueSteps={settings.valueSteps}
         plan={plan}
+        realSize={realSize}
       />
     </div>
   );

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { formatMinutes, type ProjectPlan } from '@/lib/plan';
 import type { TracedLine } from '@/lib/processing';
 import { SHEET, sheetLayout, type Sheet, type SheetLayout } from '@/lib/sheets';
@@ -135,8 +136,8 @@ function valueScale(steps: number) {
   });
 }
 
-/** What "Print pack" prints. Hidden on screen. */
-export function PrintPack(props: {
+/** What "Print pack" prints. Hidden on screen, and memoized because at real size it can hold thousands of lines. */
+export const PrintPack = memo(function PrintPack(props: {
   title: string;
   mediumLabel: string;
   imageUrl: string;
@@ -198,4 +199,4 @@ export function PrintPack(props: {
       </section>
     </div>
   );
-}
+});

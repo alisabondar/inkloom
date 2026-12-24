@@ -201,4 +201,38 @@ describe('Workspace', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Plan' }));
     expect(screen.getByText('Copy plan').closest('button')).toHaveAccessibleName(/^copy plan/i);
   });
+
+  it('prints one page unless real size is chosen', () => {
+    render(<Workspace template={template} isOwner />);
+    const printing = within(screen.getByRole('radiogroup', { name: 'Printing' }));
+    expect(printing.getByRole('radio', { name: /one page/i })).toBeChecked();
+    fireEvent.click(printing.getByRole('radio', { name: /real size/i }));
+    expect(printing.getByRole('radio', { name: /real size/i })).toBeChecked();
+    expect(printing.getByRole('radio', { name: /one page/i })).not.toBeChecked();
+  });
+
+  it.each(['embroidery', 'tattoo'] as const)('offers a mirror for %s transfers, at real size only', (medium) => {
+    render(<Workspace template={{ ...template, medium }} isOwner />);
+    const mirror = () => screen.queryByRole('button', { name: 'Mirror for transfer' });
+    expect(mirror()).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: /real size/i }));
+    expect(mirror()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(mirror()!);
+    expect(mirror()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('has no mirror for mediums that are painted or drawn', () => {
+    render(<Workspace template={template} isOwner />);
+    fireEvent.click(screen.getByRole('radio', { name: /real size/i }));
+    expect(screen.queryByRole('button', { name: 'Mirror for transfer' })).toBeNull();
+  });
+
+  it('does not guess the number of sheets before the picture loads', () => {
+    render(<Workspace template={template} isOwner />);
+    const realSize = screen.getByRole('radio', { name: /real size/i });
+    expect(realSize).toHaveTextContent('true inches');
+    expect(realSize).not.toHaveTextContent('sheet');
+    fireEvent.click(realSize);
+    expect(screen.getByRole('button', { name: 'Print pack' })).toBeDisabled();
+  });
 });
