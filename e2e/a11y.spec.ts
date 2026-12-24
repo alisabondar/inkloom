@@ -3,7 +3,7 @@ import { scan } from './axe';
 import { hydrated } from './hydrated';
 import { PUBLIC_PAGES, VIEWPORTS } from './pages';
 
-for (const [name, path] of Object.entries(PUBLIC_PAGES).filter(([name]) => name !== 'create')) {
+for (const [name, path] of Object.entries({ ...PUBLIC_PAGES, 'create-concepts': '/create/concepts' })) {
   for (const [device, viewport] of Object.entries(VIEWPORTS)) {
     test(`${name} has no accessibility violations on ${device}`, async ({ page }) => {
       await page.setViewportSize(viewport);

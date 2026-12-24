@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { getServerClient } from '@/lib/supabase/server';
 import { MEDIUMS, type Medium } from '@/lib/plan';
-import { StudioBackground } from '@/components/studio';
 import { CreateFlow } from './CreateFlow';
 import { SignInCard } from './SignInCard';
 import { createUrl } from './createUrl';
@@ -21,21 +20,19 @@ export default async function CreatePage({ searchParams }: { searchParams: Searc
   const title = first(params.title)?.slice(0, 120) ?? '';
 
   return (
-    <StudioBackground light>
-      <main className={styles.page}>
-        <div className={styles.inner}>
-          {user ? (
-            <CreateFlow
-              initialMedium={medium}
-              initialIdea={idea}
-              initialTitle={title}
-            />
-          ) : (
-            // Keep what they typed on the home page through sign-in, sign-up or guest.
-            <SignInCard next={createUrl({ medium, idea, title })} />
-          )}
-        </div>
-      </main>
-    </StudioBackground>
+    <div className={styles.page}>
+      <div className={styles.inner}>
+        {user ? (
+          <CreateFlow
+            initialMedium={medium}
+            initialIdea={idea}
+            initialTitle={title}
+          />
+        ) : (
+          // Keep what they typed on the home page through sign-in, sign-up or guest.
+          <SignInCard next={createUrl({ medium, idea, title })} />
+        )}
+      </div>
+    </div>
   );
 }

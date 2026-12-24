@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getServerClient } from '@/lib/supabase/server';
-import { StudioBackground, Paper, Button } from '@/components/studio';
+import { Button, Paper } from '@/components/studio';
 import type { GenerationRow } from '@/lib/db/types';
 import { SignInCard } from '../SignInCard';
 import { ConceptsStage } from './ConceptsStage';
@@ -49,10 +49,8 @@ export default async function ConceptsPage({ searchParams }: { searchParams: Sea
   }
 
   return (
-    <StudioBackground light>
-      <main className={styles.page}>
-        <div className={styles.inner}>{body}</div>
-      </main>
-    </StudioBackground>
+    <div className={styles.page}>
+      <div className={styles.inner}>{body}</div>
+    </div>
   );
 }

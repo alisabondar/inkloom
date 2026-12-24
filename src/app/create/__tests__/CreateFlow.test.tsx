@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -69,5 +70,24 @@ describe('CreateFlow', () => {
     fireEvent.change(screen.getByLabelText(/reference photo/i), { target: { files: [big] } });
     expect(screen.getByRole('alert')).toHaveTextContent(/8 MB/);
     expect(screen.queryByRole('button', { name: /use my photo/i })).not.toBeInTheDocument();
+  });
+
+  it('chooses a medium with the arrow keys', async () => {
+    render(<CreateFlow />);
+    await userEvent.tab();
+    expect(screen.getByRole('radio', { name: /^Pencil/ })).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: /^Watercolor/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: /next: describe it/i })).toBeEnabled();
+  });
+
+  it('swaps the photo hint for the error, and links it to the field', () => {
+    render(<CreateFlow initialMedium="pencil" initialIdea="A quiet harbor" />);
+    const photo = screen.getByLabelText(/reference photo/i);
+    expect(photo).toHaveAccessibleDescription('JPG, PNG, WebP or GIF, up to 8 MB.');
+    fireEvent.change(photo, { target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] } });
+    expect(screen.getByRole('alert')).toHaveTextContent('Use a JPG, PNG, WebP or GIF image');
+    expect(photo).toHaveAccessibleDescription('Use a JPG, PNG, WebP or GIF image');
+    expect(screen.queryByRole('button', { name: /use my photo/i })).toBeNull();
   });
 });
