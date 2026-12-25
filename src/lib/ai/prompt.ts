@@ -9,6 +9,12 @@ const MEDIUM_STYLE: Record<Medium, string> = {
   tattoo: 'a bold tattoo flash illustration with strong closed outlines and minimal shading',
 };
 
+// Ideas like "still life" or "portrait" pull image models towards photographs. Describing the hand-made
+// look works better than negatives ("not photorealistic"), which these models tend to ignore.
+const HAND_MADE = 'Painterly and hand-made: visible marks of the brush, pen or pencil, soft imperfect edges and a matte texture, like a page from a sketchbook.';
+// Soft edges and texture would split into slivers, and a bare background leaves little to paint.
+const FLAT = 'Flat and graphic: solid color areas with crisp edges and a filled-in background, no gradients, no texture, no fine lines, like a screen print.';
+
 // One variation hint per concept, so the batch offers different takes on the same idea.
 export const VARIATION_HINTS = [
   'balanced composition, eye-level view',
@@ -23,9 +29,7 @@ export function buildConceptPrompt(input: { idea: string; medium: Medium; variat
     `Create ${MEDIUM_STYLE[input.medium]} of: ${input.idea.trim()}.`,
     `Composition: ${hint}.`,
     'Clear subject, readable silhouette, distinct light and dark values, and a harmonious limited palette so it can be turned into an art template.',
-    // Ideas like "still life" or "portrait" pull image models towards photographs. Describing the hand-made
-    // look works better than negatives ("not photorealistic"), which these models tend to ignore.
-    'Painterly and hand-made: visible marks of the brush, pen or pencil, soft imperfect edges and a matte texture, like a page from a sketchbook.',
+    input.medium === 'paint-by-number' ? FLAT : HAND_MADE,
     'Do not include any words, letters, numbers, signatures, watermarks, frames, or borders.',
   ].join(' ');
 }

@@ -11,6 +11,10 @@ const palette: PaletteColor[] = [
 ];
 
 describe('buildProjectPlan', () => {
+  it('offers paint by number next to acrylic', () => {
+    expect(MEDIUMS.map((m) => m.id)).toEqual(['pencil', 'watercolor', 'acrylic', 'paint-by-number', 'embroidery', 'tattoo']);
+  });
+
   it.each(MEDIUMS.map((m) => m.id))('builds a plan for %s', (medium: Medium) => {
     const plan = buildProjectPlan({ medium, palette, valueSteps: 4, difficulty: 'intermediate', regions: 40 });
     expect(plan.materials.length).toBeGreaterThan(0);

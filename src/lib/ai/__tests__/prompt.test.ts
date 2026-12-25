@@ -12,6 +12,16 @@ describe('buildConceptPrompt', () => {
     }
   });
 
+  it.each(['pencil', 'watercolor', 'acrylic', 'embroidery', 'tattoo'] as const)('keeps the whole %s prompt as it is', (medium) => {
+    expect(buildConceptPrompt({ idea: 'lemons in a blue bowl', medium })).toMatchSnapshot();
+  });
+
+  it('asks paint by number for flat areas that split cleanly', () => {
+    const prompt = buildConceptPrompt({ idea: 'lemons', medium: 'paint-by-number' });
+    for (const wanted of [/flat, solid|solid color areas/i, /crisp edges/, /no gradients/, /filled-in background/, /Do not include any words/]) expect(prompt).toMatch(wanted);
+    expect(prompt).not.toMatch(/Painterly|brush|soft/i);
+  });
+
   it('asks acrylic for visible brushwork', () => {
     expect(buildConceptPrompt({ idea: 'lemons', medium: 'acrylic' })).toMatch(/impasto brushstrokes/);
   });

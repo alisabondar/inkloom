@@ -10,12 +10,13 @@ Inkloom is a template studio for artists. Describe an idea (or upload a referenc
 
 ## Features
 
-- **Create:** choose a medium (pencil, watercolor, acrylic, embroidery, tattoo flash), describe the idea with one-tap detail chips, and get four concepts painted in the background. Or use your own photo as the concept.
+- **Create:** choose a medium (pencil, watercolor, acrylic, paint by number, embroidery, tattoo flash), describe the idea with one-tap detail chips, and get four concepts painted in the background. Or use your own photo as the concept.
 - **Workspace (`/t/[id]`):**
   - **Starting points:** pick Simple, Balanced or Detailed. Each card shows a live preview of this template's line art at that level.
   - **Layers:** toggle line art, values, grid and the color reference.
   - **Fine-tune:** adjust line detail, shading tones, paint count and grid size.
   - **Shopping list:** embroidery colors are matched to the closest DMC floss numbers, and paints show the pigment code printed on the tube. Each color links to a Michaels search, and a dominant background is treated as fabric, not a thread to buy.
+  - **Paint by number:** the picture is split into numbered areas that are big enough to paint, with fewer or more areas to choose from. The key gives each number a mix made from ten common tubes, and prints first in the pack.
   - **Plan:** read a generated project plan with materials, steps and a time estimate that scales with the finished size (hoop or canvas).
   - **Autosave:** every change is saved to the template as you go.
 - **Export:** download a PNG of the visible layers, or print a pack with the template, palette sheet, value scale and plan. The template prints on one page, or at its real size across several sheets with marks for joining them.
@@ -58,6 +59,7 @@ flowchart LR
    - **Line art:** Gaussian blur, then Sobel edges, then a percentile threshold. The threshold makes "detail" mean the same thing on low- and high-contrast images. Edges are then thinned to 1px centrelines with Zhang–Suen, and short specks are dropped. For real-size prints, those centrelines are traced into smooth vector paths, so lines stay sharp on a 36″ canvas.
    - **Values:** posterized greyscale with 2–9 evenly spaced tones.
    - **Palette:** seeded k-means++ over a pixel sample, with each color named after the nearest paint in Lab space (CIE76).
+   - **Numbered areas (paint by number):** the picture is flattened with a Kuwahara filter and reduced to 6–24 colors, then areas too narrow for a brush or a number at the chosen canvas size join a neighbor. Borders are traced along pixel corners, so every outline is closed, and each number sits at its area's roomiest spot. Mixes are estimated with the Kubelka–Munk model.
    - **Threads and paints:** each color is matched to the nearest of about 270 DMC floss colors (also CIE76), and colors that land on the same thread or paint are merged so nothing is listed twice.
    - **Plan:** steps and time estimates built from the medium, the palette, the number of tones and how many distinct regions the image has. Each step is tagged as fixed, line or surface work, so its time grows with the finished size by 1, size or size^1.6.
 
@@ -221,8 +223,6 @@ docs/history/          design plans and audits from earlier versions
 [MIT](LICENSE)
 
 ## Roadmap
-
-See [BACKLOG.md](BACKLOG.md) for features taken out until they can be done properly (paint by number).
 
 - SVG export
 - Refining a chosen concept ("simpler", "more like this")
