@@ -52,7 +52,6 @@ describe('shoppingPalette', () => {
     expect(paints).toHaveLength(1);
     expect(paints[0].share).toBeCloseTo(1);
     expect(shoppingPalette('embroidery', blues)).toHaveLength(1);
-    expect(shoppingPalette('paint-by-number', blues)).toHaveLength(2);
   });
 });
 

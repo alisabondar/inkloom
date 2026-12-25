@@ -4,11 +4,14 @@ import type { Medium } from './plan';
 type Rgb = [number, number, number];
 
 /** What to look for in a shop: a thread number, or the pigment printed on paint tubes. */
-export interface ShoppingColor extends PaletteColor {
+export interface ShoppingItem {
+  name: string;
   /** e.g. `DMC 321` for thread, `PB29` for a single-pigment paint; absent for convenience mixes. */
   code?: string;
   shopUrl?: string;
 }
+
+export interface ShoppingColor extends PaletteColor, ShoppingItem {}
 
 const MICHAELS_SEARCH = 'https://www.michaels.com/search?q=';
 const shopLink = (query: string) => MICHAELS_SEARCH + encodeURIComponent(query);
@@ -185,13 +188,13 @@ export function nearestDmc(rgb: Rgb): { code: string; name: string } {
 }
 
 /** What to copy for one color: the thread number, or the paint name with its pigment code. */
-export function copyText(c: ShoppingColor): string {
+export function copyText(c: ShoppingItem): string {
   if (c.code?.startsWith('DMC ')) return c.name;
   return c.code ? `${c.name} (${c.code})` : c.name;
 }
 
 /** The palette as a plain-text shopping list, with the fabric (if any) on its own line. */
-export function shoppingListText(title: string, colors: ShoppingColor[], fabric?: ShoppingColor): string {
+export function shoppingListText(title: string, colors: ShoppingItem[], fabric?: ShoppingItem): string {
   const items = colors.filter((c) => c !== fabric);
   return [
     `${title}: shopping list`,
@@ -203,8 +206,12 @@ export function shoppingListText(title: string, colors: ShoppingColor[], fabric?
 const PAINT_WORD: Partial<Record<Medium, string>> = {
   watercolor: 'watercolor paint',
   acrylic: 'acrylic paint',
-  'paint-by-number': 'acrylic paint',
 };
+
+/** Where to find a tube of paint, and the pigment code to check on its label. */
+export function paintToBuy(name: string, word = 'acrylic paint'): ShoppingItem {
+  return { name, code: PIGMENTS[name], shopUrl: shopLink(`${name} ${word}`) };
+}
 
 /**
  * Colors that match the same thread or paint become one entry, so nothing is bought twice. The
@@ -223,7 +230,8 @@ function mergeByName(colors: ShoppingColor[]): ShoppingColor[] {
 /**
  * Adds what to buy for each palette color. Embroidery swaps the paint name for the closest DMC
  * thread, so the plan and materials list name real skeins. Paints keep their name and gain the
- * pigment code. Mediums without a palette (pencil, tattoo) are returned unchanged.
+ * pigment code. Mediums without a palette (pencil, tattoo) are returned unchanged,
+ * and so is paint by number, which has its own key (see `paintByNumber/mixes`).
  */
 export function shoppingPalette(medium: Medium, palette: PaletteColor[]): ShoppingColor[] {
   if (medium === 'embroidery') {
@@ -237,7 +245,5 @@ export function shoppingPalette(medium: Medium, palette: PaletteColor[]): Shoppi
   }
   const word = PAINT_WORD[medium];
   if (!word) return palette;
-  const withCodes = palette.map((c) => ({ ...c, code: PIGMENTS[c.name], shopUrl: shopLink(`${c.name} ${word}`) }));
-  // Paint by number keeps every color: each one is its own numbered mix, even if two share a name.
-  return medium === 'paint-by-number' ? withCodes : mergeByName(withCodes);
+  return mergeByName(palette.map((c) => ({ ...c, ...paintToBuy(c.name, word) })));
 }
