@@ -12,6 +12,10 @@ const actions = vi.hoisted(() => ({
 vi.mock('@/app/actions/templates', () => actions);
 vi.mock('@/app/actions/auth', () => ({ signOutAction: vi.fn() }));
 
+const useNumberedPicture = vi.hoisted(() => vi.fn());
+vi.mock('../useNumberedPicture', () => ({ useNumberedPicture }));
+const NOTHING_DRAWN = { picture: null, paintedUrl: '', busy: false, failed: false, levels: {} };
+
 import { Workspace, initialSettings } from '../Workspace';
 
 const template: TemplateCard = {
@@ -35,7 +39,7 @@ const stepperValue = (label: string) => screen.getByRole('group', { name: label 
 const openFineTune = () => fireEvent.click(screen.getByRole('button', { name: /fine-tune/i }));
 
 describe('Workspace', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => { vi.clearAllMocks(); useNumberedPicture.mockReturnValue(NOTHING_DRAWN); });
 
   it('merges saved settings over the difficulty preset', () => {
     const s = initialSettings({ difficulty: 'advanced', settings: { valueSteps: 4, layers: { values: true } } });
@@ -237,5 +241,118 @@ describe('Workspace', () => {
     expect(realSize).not.toHaveTextContent('sheet');
     fireEvent.click(realSize);
     expect(screen.getByRole('button', { name: 'Print pack' })).toBeDisabled();
+  });
+});
+
+describe('Workspace, paint by number', () => {
+  const colors = Array.from({ length: 16 }, (_, i) => {
+    const value = 250 - i * 15;
+    return { number: i + 1, hex: `#${value.toString(16).padStart(2, '0').repeat(3)}`, rgb: [value, value, value] as [number, number, number], share: 1 / 16 };
+  });
+  const picture = {
+    width: 1024, height: 1024, ids: new Int32Array(1024 * 1024), painted: { width: 1, height: 1, data: new Uint8ClampedArray(4) },
+    areas: Array.from({ length: 188 }, (_, i) => ({ number: (i % 16) + 1, pixels: 100, x: 500, y: 300, room: 20 })),
+    colors, borders: [{ d: 'M0 0L9 9', left: 0, top: 0, right: 9, bottom: 9 }],
+  };
+  const drawn = {
+    picture, paintedUrl: 'data:image/png;base64,painted', busy: false, failed: false,
+    levels: { beginner: { areas: 60, closeUp: 'a.png' }, intermediate: { areas: 188, closeUp: 'b.png' }, advanced: { areas: 375, closeUp: 'c.png' } },
+  };
+  const numbered: TemplateCard = { ...template, medium: 'paint-by-number', difficulty: 'intermediate' };
+  const layer = (name: string) => screen.getByRole('button', { name });
+  const detail = () => within(screen.getByRole('group', { name: 'How much detail' }));
+
+  beforeEach(() => { vi.clearAllMocks(); useNumberedPicture.mockReturnValue(drawn); });
+
+  it('shows the numbers first, with the finished look, grid and original to turn on', () => {
+    render(<Workspace template={numbered} isOwner />);
+    const layers = within(screen.getByRole('complementary', { name: 'Layers and palette' })).getAllByRole('button', { pressed: false });
+    expect(layer('Numbers')).toHaveAttribute('aria-pressed', 'true');
+    expect(layers.map((button) => button.textContent)).toEqual(['Finished look', 'Grid', 'Original']);
+    expect(screen.getByRole('img', { name: '188 numbered areas in 16 colors' })).toBeInTheDocument();
+  });
+
+  it('chooses how much detail, and saves it', async () => {
+    vi.useFakeTimers();
+    render(<Workspace template={numbered} isOwner />);
+    expect(detail().getAllByRole('button').map((button) => button.textContent)).toEqual(['Fewer areas60 areas', '✓Balanced188 areas', 'More areas375 areas']);
+    fireEvent.click(detail().getByRole('button', { name: /more areas/i }));
+    expect(useNumberedPicture).toHaveBeenLastCalledWith(null, { paletteSize: 24, smallestArea: 0.13, size: 16 });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(actions.updateWorkspaceSettingsAction).toHaveBeenCalledWith(expect.objectContaining({ paletteSize: 24, smallestArea: 0.13, difficulty: 'advanced', size: 16 }));
+    vi.useRealTimers();
+  });
+
+  it('fine-tunes colors, smallest area and grid, and says when that makes it custom', () => {
+    render(<Workspace template={numbered} isOwner />);
+    openFineTune();
+    expect(stepperValue('Colors')).toBe('up to 16');
+    expect(stepperValue('Smallest area')).toBe('Medium');
+    expect(stepperValue('Grid')).toBe('Off');
+    expect(screen.queryByText('Line detail')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Shading' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease colors' }));
+    expect(stepperValue('Colors')).toBe('up to 12');
+    expect(screen.getByText(/· custom$/)).toBeInTheDocument();
+  });
+
+  it('opens a project from the old paint by number with its numbers on', () => {
+    const old = initialSettings({ medium: 'paint-by-number', difficulty: 'beginner', settings: { paletteSize: 5, size: 20, gridSize: 4, layers: { lines: true, color: true, grid: true } } });
+    expect(old).toMatchObject({ paletteSize: 10, smallestArea: 0.32, size: 20, gridSize: 4, layers: { numbers: true, values: false, color: false, lines: false, grid: true } });
+    const saved = initialSettings({ medium: 'paint-by-number', difficulty: 'beginner', settings: { paletteSize: 12, smallestArea: 0.2, layers: { numbers: false, values: true } } });
+    expect(saved).toMatchObject({ paletteSize: 12, smallestArea: 0.2, layers: { numbers: false, values: true } });
+  });
+
+  it('keys every number to a mix, and copies the tubes to buy', async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }));
+    render(<Workspace template={numbered} isOwner />);
+    const key = within(screen.getByRole('list', { name: 'Paint key' })).getAllByRole('listitem');
+    expect(key).toHaveLength(16);
+    expect(key[0]).toHaveTextContent(/^1Titanium white.*6%$/);
+    expect(screen.getByText(/^16 colors · \d+ tubes$/)).toBeInTheDocument();
+    expect(screen.getByText(/Mixes are a starting point/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /copy shopping list/i }));
+    await act(async () => undefined);
+    const [list] = writeText.mock.calls[0] as unknown as [string];
+    expect(list).toContain('- [ ] Titanium white (PW6)');
+    expect(list).not.toContain('touch of');
+    vi.unstubAllGlobals();
+  });
+
+  it('says when a picture has little to paint, and only then', () => {
+    const note = () => screen.queryByText(/Most of this picture is one color/);
+    const { unmount } = render(<Workspace template={numbered} isOwner />);
+    expect(note()).toBeNull();
+    unmount();
+    useNumberedPicture.mockReturnValue({ ...drawn, picture: { ...picture, colors: [{ ...colors[0], share: 0.94 }, { ...colors[1], share: 0.06 }] } });
+    render(<Workspace template={numbered} isOwner />);
+    expect(note()).toBeVisible();
+  });
+
+  it('saves nothing for a visitor', async () => {
+    vi.useFakeTimers();
+    render(<Workspace template={{ ...numbered, is_public: true }} isOwner={false} />);
+    fireEvent.click(detail().getByRole('button', { name: /fewer areas/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(actions.updateWorkspaceSettingsAction).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('plans with the numbers in the key, and names the time painting', async () => {
+    render(<Workspace template={numbered} isOwner />);
+    expect(screen.getByText(/^About/)).toHaveTextContent('About 6 h of painting');
+    await userEvent.click(screen.getByRole('tab', { name: 'Plan' }));
+    const plan = within(screen.getByRole('tabpanel', { name: 'Plan' }));
+    expect(plan.getByText('Paint the light colors')).toBeInTheDocument();
+    expect(plan.getByLabelText('Titanium white')).toBeInTheDocument();
+  });
+
+  it('keeps Print and Download waiting while the areas are redrawn', () => {
+    useNumberedPicture.mockReturnValue({ ...drawn, busy: true });
+    render(<Workspace template={numbered} isOwner />);
+    expect(screen.getByRole('button', { name: 'Print pack' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Download PNG' })).toBeDisabled();
+    expect(screen.getByText('redrawing…')).toBeInTheDocument();
   });
 });

@@ -8,6 +8,7 @@ import {
   type PaletteColor,
   type RasterImage,
 } from '@/lib/processing';
+import { numberPicture, type NumberedPicture, type NumberSettings } from '@/lib/paintByNumber';
 
 export interface ProcessParams {
   detail: number;
@@ -24,8 +25,17 @@ export interface ProcessResult {
   regions: number;
 }
 
-export interface WorkerRequest { id: number; image: RasterImage; params: ProcessParams }
-export interface WorkerResponse { id: number; result?: ProcessResult; error?: string }
+/** Which areas to split a picture into, for paint by number. `size` is in inches. */
+export type NumberParams = NumberSettings & { size: number };
+
+/** Paint by number sends `numbers`, and gets a `picture`. Every other medium sends `params`, and gets a `result`. */
+export type WorkerRequest = { id: number; image: RasterImage } & ({ params: ProcessParams } | { numbers: NumberParams });
+export interface WorkerResponse { id: number; result?: ProcessResult; picture?: NumberedPicture; error?: string }
+
+export function answer(request: WorkerRequest): WorkerResponse {
+  const { id, image } = request;
+  return 'numbers' in request ? { id, picture: numberPicture(image, request.numbers) } : { id, result: processAll(image, request.params) };
+}
 
 /** Every derived layer for one set of settings. Pure, so it runs in the worker or on the main thread. */
 export function processAll(image: RasterImage, params: ProcessParams): ProcessResult {

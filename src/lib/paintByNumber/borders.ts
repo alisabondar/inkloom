@@ -34,17 +34,17 @@ export function traceBorders(ids: Int32Array, width: number, height: number): Tr
   const usedBelow = new Uint8Array(corners);
   const edge = (a: number, b: number) => ({ used: Math.abs(a - b) === 1 ? usedRight : usedBelow, at: Math.min(a, b) });
   const isUsed = (a: number, b: number) => { const { used, at } = edge(a, b); return used[at] === 1; };
-  const use = (a: number, b: number) => { const { used, at } = edge(a, b); used[at] = 1; };
+  const markUsed = (a: number, b: number) => { const { used, at } = edge(a, b); used[at] = 1; };
 
   const lines: TracedLine[] = [];
   const follow = (from: number, to: number) => {
     const line = [from, to];
-    use(from, to);
+    markUsed(from, to);
     for (let corner = to; ;) {
       const next = neighbors(corner);
       const onward = next.length === 2 ? next.find((other) => !isUsed(corner, other)) : undefined;
       if (onward === undefined) break;
-      use(corner, onward);
+      markUsed(corner, onward);
       line.push(onward);
       corner = onward;
     }

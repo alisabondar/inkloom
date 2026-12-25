@@ -28,6 +28,8 @@
   background-size: 33.3% 33.3%;
 }
 .shares { list-style: none; margin: 10px 0 0; padding: 0; font-size: var(--studio-text-sm); display: grid; gap: 9px; }
+.key b { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.tubesTitle { margin-top: 16px; }
 .shares li { display: flex; align-items: center; gap: 6px; }
 .shares i { margin-left: auto; color: var(--studio-muted); font-style: normal; }
 .shareName { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 1.25; }
@@ -53,6 +55,11 @@
 .stack { position: relative; width: 100%; background: var(--studio-paper); overflow: hidden; }
 .layerImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 0.25s var(--studio-ease); }
 .multiply { mix-blend-mode: multiply; }
+.numbers path { fill: none; stroke: var(--studio-ink-soft); stroke-linecap: round; stroke-linejoin: round; }
+.numbers text { fill: var(--studio-ink); font-family: var(--studio-font-body); font-weight: 600; text-anchor: middle; }
+/* A light edge keeps the numbers readable on dark paint. */
+.numbersOverPicture text { stroke: var(--studio-paper); stroke-linejoin: round; paint-order: stroke; }
+.sheetNote { margin: 14px 0 0; font-size: var(--studio-text-md); color: var(--studio-ink-soft); text-wrap: pretty; }
 .gridOverlay {
   --line: color-mix(in srgb, var(--studio-teal) 50%, transparent);
   position: absolute; inset: 0; pointer-events: none;

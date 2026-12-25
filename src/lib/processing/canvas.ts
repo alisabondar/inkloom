@@ -31,13 +31,18 @@ export function drawGrid(ctx: CanvasRenderingContext2D, { width, height, cells, 
   ctx.globalAlpha = opacity;
 }
 
-/** Draws an image to a canvas, no larger than 1024px on its longest side, and reads its pixels. */
-export function loadRaster(src: string): Promise<{ raster: RasterImage; url: string }> {
+/**
+ * Draws an image to a canvas, no larger than 1024px on its longest side, and reads its pixels.
+ * `enlarge` also scales smaller pictures up to that size, and puts them on white so that
+ * see-through parts aren't read as black.
+ */
+export function loadRaster(src: string, { enlarge = false } = {}): Promise<{ raster: RasterImage; url: string }> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.crossOrigin = 'anonymous';
     image.onload = () => {
-      const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+      const toFit = MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight);
+      const scale = enlarge ? toFit : Math.min(1, toFit);
       const width = Math.max(1, Math.round(image.naturalWidth * scale));
       const height = Math.max(1, Math.round(image.naturalHeight * scale));
       const canvas = document.createElement('canvas');
@@ -45,6 +50,11 @@ export function loadRaster(src: string): Promise<{ raster: RasterImage; url: str
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       if (!ctx) return reject(new Error('Canvas unavailable'));
+      if (enlarge) {
+        ctx.imageSmoothingQuality = 'high';
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, width, height);
+      }
       ctx.drawImage(image, 0, 0, width, height);
       const { data } = ctx.getImageData(0, 0, width, height);
       resolve({ raster: { width, height, data }, url: canvas.toDataURL('image/png') });

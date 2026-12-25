@@ -1,13 +1,14 @@
 /// <reference lib="webworker" />
-import { processAll, type WorkerRequest, type WorkerResponse } from './processing';
+import { answer, type WorkerRequest, type WorkerResponse } from './processing';
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {
-  const { id, image, params } = event.data;
   let reply: WorkerResponse;
   try {
-    reply = { id, result: processAll(image, params) };
+    reply = answer(event.data);
   } catch (err) {
-    reply = { id, error: err instanceof Error ? err.message : 'Processing failed' };
+    reply = { id: event.data.id, error: err instanceof Error ? err.message : 'Processing failed' };
   }
-  (self as unknown as Worker).postMessage(reply);
+  // A numbered picture holds millions of values, so hand them over instead of copying them.
+  const { picture } = reply;
+  (self as unknown as Worker).postMessage(reply, picture ? [picture.ids.buffer, picture.painted.data.buffer] : []);
 };

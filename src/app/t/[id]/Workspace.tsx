@@ -9,18 +9,27 @@ import { drawGrid, loadRaster, rasterToCanvas, rasterToUrl } from '@/lib/process
 import { buildProjectPlan, fabricColor, formatMinutes, MEDIUMS, planAsText } from '@/lib/plan';
 import { sheetLayout } from '@/lib/sheets';
 import { formatSize, SIZES } from '@/lib/sizes';
-import { copyText, shoppingListText, shoppingPalette } from '@/lib/shopping';
+import { copyText, shoppingListText, shoppingPalette, type ShoppingColor } from '@/lib/shopping';
+import { COLOR_OPTIONS, LEVELS, MOSTLY_ONE_COLOR, SMALLEST_AREAS } from '@/lib/paintByNumber';
+import { mixKey, tubesToBuy } from '@/lib/paintByNumber/mixes';
+import { NUMBER_POINTS } from '@/lib/paintByNumber/numbers';
 import type { TemplateCard } from '@/lib/db/queries';
 import type { WorkspaceLayer } from '@/lib/db/types';
 import type { ActionState } from '@/lib/validation';
 import { deleteTemplateAction, setVisibilityAction, updateWorkspaceSettingsAction } from '@/app/actions/templates';
+import { NumberedPaints } from './NumberedPaints';
+import { NumberedSheet } from './NumberedSheet';
+import { closeUp, drawNumbered } from './numberedArt';
 import { PrintPack, type RealSize } from './PrintPack';
 import { processAll, type ProcessParams, type ProcessResult, type WorkerRequest, type WorkerResponse } from './processing';
+import { useNumberedPicture } from './useNumberedPicture';
 import styles from './Workspace.module.css';
 import { signOutAction } from '@/app/actions/auth';
 
 const SAVE_DELAY = 800;
 const PROCESS_DELAY = 120;
+/** A numbered PNG is drawn this much larger than the picture, so its numbers are readable. */
+const PNG_SCALE = 3;
 const VIEWS = [{ id: 'sheet', label: 'Sheet' }, { id: 'plan', label: 'Plan' }];
 const SINGLE_TOOL_MEDIUMS = ['pencil', 'tattoo'];
 // Iron-on pens and some stencils leave a mirror image, so the print has to start out flipped.
@@ -32,6 +41,8 @@ const PRESETS: { id: Difficulty; label: string; hint: string }[] = [
   { id: 'intermediate', label: 'Balanced', hint: 'shapes + key details' },
   { id: 'advanced', label: 'Detailed', hint: 'fine detail' },
 ];
+// The same levels for paint by number, named by how many areas there are to paint.
+const AREA_LEVELS: Record<Difficulty, string> = { beginner: 'Fewer areas', intermediate: 'Balanced', advanced: 'More areas' };
 const DETAIL_STOPS: SnapStop[] = [
   { value: 0.15, label: 'Very few' },
   { value: 0.3, label: 'Few' },
@@ -61,9 +72,18 @@ const LAYER_ORDER: { id: WorkspaceLayer; label: string }[] = [
   { id: 'grid', label: 'Grid' },
   { id: 'color', label: 'Color ref' },
 ];
+// Paint by number keeps its finished look where other mediums keep their shading.
+const NUMBERED_LAYERS: { id: WorkspaceLayer; label: string }[] = [
+  { id: 'numbers', label: 'Numbers' },
+  { id: 'values', label: 'Finished look' },
+  { id: 'grid', label: 'Grid' },
+  { id: 'color', label: 'Original' },
+];
 const DEFAULT_LAYERS: Record<WorkspaceLayer, boolean> = { lines: true, values: false, numbers: false, grid: false, color: false };
 
 export interface Settings extends ProcessParams {
+  /** Paint by number only, in inches. */
+  smallestArea: number;
   gridSize: number;
   size: number;
   layers: Record<WorkspaceLayer, boolean>;
@@ -72,15 +92,22 @@ export interface Settings extends ProcessParams {
 export function initialSettings(template: Pick<TemplateCard, 'settings' | 'difficulty'> & Partial<Pick<TemplateCard, 'medium'>>): Settings {
   const saved = template.settings ?? {};
   const preset = settingsForDifficulty(template.difficulty);
+  const level = LEVELS[template.difficulty];
+  const isNumbered = template.medium === 'paint-by-number';
+  // Projects saved before paint by number had real areas used the layers and palette differently.
+  const isOldNumbered = isNumbered && saved.smallestArea === undefined;
   return {
     detail: saved.detail ?? preset.detail,
     // Sketch lines are always fine, whatever an older saved template says.
     weight: SKETCH_WEIGHT,
     valueSteps: saved.valueSteps ?? preset.valueSteps,
-    paletteSize: saved.paletteSize ?? preset.paletteSize,
+    paletteSize: isOldNumbered ? level.paletteSize : saved.paletteSize ?? preset.paletteSize,
+    smallestArea: saved.smallestArea ?? level.smallestArea,
     gridSize: saved.gridSize ?? 0,
     size: saved.size ?? SIZES[template.medium ?? 'acrylic'].reference,
-    layers: legacyLayers({ ...DEFAULT_LAYERS, ...(saved.layers ?? {}) }),
+    layers: isOldNumbered
+      ? { ...DEFAULT_LAYERS, lines: false, numbers: true, grid: Boolean(saved.layers?.grid) }
+      : legacyLayers({ ...DEFAULT_LAYERS, ...(saved.layers ?? {}) }),
   };
 }
 
@@ -127,13 +154,13 @@ async function composite(layers: Layers, visible: Record<WorkspaceLayer, boolean
   return canvas.toDataURL('image/png');
 }
 
-function useProcessor() {
+function useProcessor(enabled: boolean) {
   const workerRef = useRef<Worker | null>(null);
   const seq = useRef(0);
   const pending = useRef(new Map<number, (r: WorkerResponse) => void>());
 
   useEffect(() => {
-    if (typeof Worker === 'undefined') return;
+    if (!enabled || typeof Worker === 'undefined') return;
     try {
       const worker = new Worker(new URL('./processing.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (e: MessageEvent<WorkerResponse>) => {
@@ -146,7 +173,7 @@ function useProcessor() {
     } catch {
       workerRef.current = null;
     }
-  }, []);
+  }, [enabled]);
 
   return useCallback((image: RasterImage, params: ProcessParams) => {
     const id = ++seq.current;
@@ -186,7 +213,6 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const [difficulty, setDifficulty] = useState<Difficulty>(template.difficulty);
   const [source, setSource] = useState<{ raster: RasterImage; url: string } | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
-  const loadError = template.conceptUrl ? imageError : 'This template has no concept image.';
   const [result, setResult] = useState<(ProcessResult & { urls: Omit<Layers, 'color' | 'width' | 'height'> }) | null>(null);
   // Which settings the shown result was drawn with; the sheet is busy until it matches the current ones.
   const [drawnKey, setDrawnKey] = useState<string | null>(null);
@@ -198,7 +224,8 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const [mirrored, setMirrored] = useState(false);
   // The flattened pictures for the print pack, and which request they were drawn for.
   const [flattened, setFlattened] = useState<{ request: object; page: string; underlay: string } | null>(null);
-  const process = useProcessor();
+  const isNumbered = template.medium === 'paint-by-number';
+  const process = useProcessor(!isNumbered);
   const dirty = useRef(false);
 
   const mediumLabel = MEDIUMS.find((m) => m.id === template.medium)?.label ?? template.medium;
@@ -211,18 +238,23 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   useEffect(() => {
     if (!template.conceptUrl) return;
     let live = true;
-    loadRaster(template.conceptUrl).then(
+    loadRaster(template.conceptUrl, { enlarge: isNumbered }).then(
       (s) => live && setSource(s),
       (e: Error) => live && setImageError(e.message),
     );
     return () => { live = false; };
-  }, [template.conceptUrl]);
+  }, [template.conceptUrl, isNumbered]);
 
   const { detail, weight, valueSteps, paletteSize } = settings;
   const paramsKey = `${detail}|${weight}|${valueSteps}|${paletteSize}`;
-  const busy = Boolean(source) && drawnKey !== paramsKey;
+  const { smallestArea } = settings;
+  const numbered = useNumberedPicture(isNumbered ? source?.raster ?? null : null, { paletteSize, smallestArea, size: settings.size });
+  const areas = isNumbered ? numbered.picture : null;
+  const drawError = numbered.failed ? 'Could not split this picture into areas. Try another level or size.' : imageError;
+  const loadError = template.conceptUrl ? drawError : 'This template has no concept image.';
+  const busy = isNumbered ? numbered.busy : Boolean(source) && drawnKey !== paramsKey;
   useEffect(() => {
-    if (!source) return;
+    if (!source || isNumbered) return;
     const timer = window.setTimeout(() => {
       const job = process(source.raster, { detail, weight, valueSteps, paletteSize });
       const finish = () => { if (job.id === job.latest()) setDrawnKey(paramsKey); };
@@ -233,7 +265,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
       }, finish);
     }, PROCESS_DELAY);
     return () => window.clearTimeout(timer);
-  }, [source, detail, weight, valueSteps, paletteSize, paramsKey, process]);
+  }, [source, detail, weight, valueSteps, paletteSize, paramsKey, process, isNumbered]);
 
   // 8.4: debounce saving to the template (owner only).
   useEffect(() => {
@@ -246,6 +278,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
         weight: settings.weight,
         valueSteps: settings.valueSteps,
         paletteSize: settings.paletteSize,
+        ...(isNumbered ? { smallestArea: settings.smallestArea } : {}),
         gridSize: settings.gridSize,
         size: settings.size,
         difficulty,
@@ -254,7 +287,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
       setSaveNote(res.ok ? 'saved ✓' : res.error ?? 'not saved');
     }, SAVE_DELAY);
     return () => window.clearTimeout(timer);
-  }, [settings, difficulty, isOwner, template.id]);
+  }, [settings, difficulty, isOwner, isNumbered, template.id]);
 
   const update = (patch: Partial<Settings>) => {
     dirty.current = true;
@@ -270,34 +303,41 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   };
   const applyDifficulty = (d: Difficulty) => {
     setDifficulty(d);
-    update(settingsForDifficulty(d));
+    update(isNumbered ? LEVELS[d] : settingsForDifficulty(d));
   };
 
   // Thread numbers for embroidery, pigment codes for paints, and a shop link for each color.
-  const palette = useMemo(() => shoppingPalette(template.medium, result?.palette ?? []), [template.medium, result]);
+  const paints = useMemo(() => shoppingPalette(template.medium, result?.palette ?? []), [template.medium, result]);
+  // Paint by number has a mix for each number instead, all made from a few tubes.
+  const key = useMemo(() => {
+    const mixes = mixKey((areas?.colors ?? []).map((color) => color.rgb));
+    return { colors: (areas?.colors ?? []).map((color, i) => ({ ...color, name: mixes[i].text })), tubes: tubesToBuy(mixes) };
+  }, [areas]);
+  const palette: ShoppingColor[] = isNumbered ? key.colors : paints;
   // Embroidery leaves the background unstitched: that color is the fabric, not a thread to buy.
   const fabric = template.medium === 'embroidery' ? fabricColor(palette) : undefined;
 
   // Live line-art previews of this template for each preset card.
   const presetThumbs = useMemo(() => {
-    if (!source) return {} as Partial<Record<Difficulty, string>>;
+    if (!source || isNumbered) return {} as Partial<Record<Difficulty, string>>;
     const small = downscale(source.raster, THUMB_SIZE);
     return Object.fromEntries(PRESETS.map(({ id }) => {
       const preset = settingsForDifficulty(id);
       return [id, rasterToUrl(lineArt(small, { detail: preset.detail, weight: SKETCH_WEIGHT }))];
     })) as Partial<Record<Difficulty, string>>;
-  }, [source]);
+  }, [source, isNumbered]);
 
   const activePreset = settingsForDifficulty(difficulty);
-  const isCustom = settings.detail !== activePreset.detail
+  const isCustom = isNumbered ? paletteSize !== LEVELS[difficulty].paletteSize || smallestArea !== LEVELS[difficulty].smallestArea : settings.detail !== activePreset.detail
     || settings.valueSteps !== activePreset.valueSteps
     || (usesPaints && settings.paletteSize !== activePreset.paletteSize);
-  const presetLabel = PRESETS.find((p) => p.id === difficulty)?.label ?? difficulty;
+  const presetLabel = isNumbered ? AREA_LEVELS[difficulty] : PRESETS.find((p) => p.id === difficulty)?.label ?? difficulty;
   const plan = useMemo(
-    () => buildProjectPlan({ medium: template.medium, palette, valueSteps: settings.valueSteps, difficulty, regions: result?.regions, size: settings.size }),
-    [template.medium, palette, settings.valueSteps, difficulty, result?.regions, settings.size],
+    () => buildProjectPlan({ medium: template.medium, palette, valueSteps: settings.valueSteps, difficulty, regions: areas ? areas.areas.length : result?.regions, size: settings.size, tubes: key.tubes.map((tube) => tube.name) }),
+    [template.medium, palette, settings.valueSteps, difficulty, areas, result?.regions, settings.size, key.tubes],
   );
 
+  const numbersThumb = useMemo(() => (areas ? closeUp(areas, 'outlines') || undefined : undefined), [areas]);
   const layerData = useMemo((): Layers | null => (source && result
     ? { color: source.url, ...result.urls, width: source.raster.width, height: source.raster.height }
     : null), [source, result]);
@@ -320,7 +360,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
     ]).then(([page, underlay]) => { if (live) setFlattened({ request, page, underlay }); });
     return () => { live = false; };
   }, [printRequest]);
-  const canPrint = !busy && flattened?.request === printRequest;
+  const canPrint = !busy && (isNumbered ? Boolean(areas) : flattened?.request === printRequest);
 
   const underlayUrl = flattened?.underlay ?? '';
   const canMirror = TRANSFER_MEDIUMS.includes(template.medium);
@@ -337,9 +377,18 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const sheetCount = source ? sheetLayout(source.raster, size).sheets.length : 0;
   const realSizeHint = sheetCount ? `${size}″ · ${sheetCount} ${sheetCount === 1 ? 'sheet' : 'sheets'}` : 'true inches';
 
+  const canDownload = isNumbered ? Boolean(areas) && !busy : Boolean(layerData);
   const downloadPng = async () => {
-    if (!layerData) return;
-    const url = await composite(layerData, settings.layers, settings.gridSize, { paper: true });
+    const url = areas && source
+      ? await drawNumbered(areas, {
+        scale: PNG_SCALE,
+        maxFont: ((NUMBER_POINTS.max / 72) * Math.max(areas.width, areas.height)) / size,
+        numbers: layers.numbers,
+        pictures: [...(layers.color ? [source.url] : []), ...(layers.values ? [numbered.paintedUrl] : [])],
+        grid: layers.grid ? gridSize : 0,
+      })
+      : layerData && await composite(layerData, settings.layers, settings.gridSize, { paper: true });
+    if (!url) return;
     const a = document.createElement('a');
     a.href = url;
     a.download = `${slug}-template.png`;
@@ -353,10 +402,11 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
     if (!res.ok) setIsPublic(!next);
   };
 
+  const layerOrder = isNumbered ? NUMBERED_LAYERS : LAYER_ORDER;
   const thumbs: Partial<Record<WorkspaceLayer, string>> = {
     lines: result?.urls.lines,
-    values: result?.urls.values,
-    numbers: result?.urls.numbers,
+    values: isNumbered ? numbered.paintedUrl || undefined : result?.urls.values,
+    numbers: numbersThumb,
     color: source?.url,
   };
   // Washi tape holding the sheet is tinted with the template's own palette.
@@ -365,6 +415,15 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const aspect = source ? `${source.raster.width} / ${source.raster.height}` : '4 / 3';
   const grid = settings.layers.grid && settings.gridSize > 0 ? settings.gridSize : 0;
   const timeLabel = formatMinutes(plan.totalMinutes);
+  const sheetLabel = areas
+    ? `${areas.areas.length} numbered areas in ${areas.colors.length} colors`
+    : `${template.title}: ${layerOrder.filter((l) => settings.layers[l.id]).map((l) => l.label).join(', ') || 'no layers'} visible`;
+  const levelsTitle = isNumbered ? 'How much detail' : 'Starting point';
+  const levelPictures: Partial<Record<Difficulty, string>> = isNumbered
+    ? { beginner: numbered.levels.beginner?.closeUp, intermediate: numbered.levels.intermediate?.closeUp, advanced: numbered.levels.advanced?.closeUp }
+    : presetThumbs;
+  const areaCount = (level: Difficulty) => (numbered.levels[level] ? `${numbered.levels[level].areas} areas` : 'counting…');
+  const hasLittleToPaint = areas?.colors.some((color) => color.share >= MOSTLY_ONE_COLOR) ?? false;
 
   return (
     <div className={styles.root}>
@@ -381,7 +440,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
         <aside className={styles.left} aria-label="Layers and palette">
           <h2 className={styles.lbl}>Layers</h2>
           <div className={styles.layers}>
-            {LAYER_ORDER.map((l) => (
+            {layerOrder.map((l) => (
               <LayerCard
                 key={l.id}
                 label={l.label}
@@ -392,7 +451,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
             ))}
           </div>
           {usesPaints && <h2 className={styles.lbl}>{colorWord}</h2>}
-          {!usesPaints ? null : palette.length ? (
+          {!usesPaints ? null : isNumbered ? <NumberedPaints title={template.title} colors={key.colors} tubes={key.tubes} /> : palette.length ? (
             <>
               <PaintTin colors={palette} label={`${palette.length - (fabric ? 1 : 0)} ${colorWord.toLowerCase()}${fabric ? ' + fabric' : ''} · matched`} />
               <ul className={styles.shares}>
@@ -435,18 +494,21 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
                 <Tape className={styles.tapeTR} angle={36} size="sm" color={tapeColors[1]} />
                 <Tape className={styles.tapeBL} angle={36} size="sm" color={tapeColors[2]} />
                 <Tape className={styles.tapeBR} angle={-36} size="sm" color={tapeColors[3]} />
-                <div className={styles.stack} style={{ aspectRatio: aspect }} role="img" aria-label={`${template.title}: ${LAYER_ORDER.filter((l) => settings.layers[l.id]).map((l) => l.label).join(', ') || 'no layers'} visible`}>
+                <div className={styles.stack} style={{ aspectRatio: aspect }} role="img" aria-label={sheetLabel}>
                   {/* eslint-disable @next/next/no-img-element */}
                   {source && settings.layers.color && <img src={source.url} alt="" className={styles.layerImg} />}
                   {result && settings.layers.values && <img src={result.urls.values} alt="" className={`${styles.layerImg} ${styles.multiply}`} style={{ opacity: settings.layers.color ? 0.6 : 1 }} />}
                   {result && settings.layers.lines && <img src={result.urls.lines} alt="" className={`${styles.layerImg} ${styles.multiply}`} />}
+                  {areas && settings.layers.values && <img src={numbered.paintedUrl} alt="" className={styles.layerImg} />}
                   {/* eslint-enable @next/next/no-img-element */}
+                  {areas && settings.layers.numbers && <NumberedSheet picture={areas} overPicture={settings.layers.values || settings.layers.color} />}
                   {grid > 0 && <div className={styles.gridOverlay} data-testid="grid-overlay" style={{ backgroundSize: `${100 / grid}% ${100 / grid}%` }} />}
                   {!source && !loadError && <HandNote className={styles.loading}>laying out the paper…</HandNote>}
                 </div>
                 {loadError && <div className={styles.loadError}><Alert tone="danger">{loadError}</Alert></div>}
               </Paper>
               {busy && <HandNote className={styles.busy}>redrawing…</HandNote>}
+              {hasLittleToPaint && <p className={styles.sheetNote}>Most of this picture is one color, so there isn’t much to paint. A picture with a filled-in background works better.</p>}
             </div>
           </TabPanel>
           <TabPanel tabs="workspace" id="plan" value={view} className={styles.panel}>
@@ -457,21 +519,21 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
         <aside className={styles.right} aria-label="Settings and export">
           <div className={styles.clip} aria-hidden="true" />
           <Paper className={styles.clipboard} tooth>
-            <h2 className={styles.lbl}>Starting point</h2>
+            <h2 className={styles.lbl}>{levelsTitle}</h2>
             <OptionGroup
-              label="Starting point"
+              label={levelsTitle}
               kind="toggle"
               layout="compact"
               value={isCustom ? null : difficulty}
               onChange={(id) => applyDifficulty(id as Difficulty)}
               options={PRESETS.map((p) => ({
                 id: p.id,
-                title: p.label,
-                description: p.hint,
+                title: isNumbered ? AREA_LEVELS[p.id] : p.label,
+                description: isNumbered ? areaCount(p.id) : p.hint,
                 image: (
                   <span className={styles.picture} data-testid="preset-picture">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {presetThumbs[p.id] ? <img src={presetThumbs[p.id]} alt="" /> : null}
+                    {levelPictures[p.id] ? <img src={levelPictures[p.id]} alt="" /> : null}
                   </span>
                 ),
               }))}
@@ -485,19 +547,28 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
               aria-controls="ws-fine-tune"
               onClick={() => setFineTune((open) => !open)}
             >
-              <span>Fine-tune <small className={styles.fineHint}>detail, shading{usesPaints ? `, ${colorWord.toLowerCase()}` : ''}, grid</small></span>
+              <span>Fine-tune <small className={styles.fineHint}>{isNumbered ? 'colors, smallest area' : `detail, shading${usesPaints ? `, ${colorWord.toLowerCase()}` : ''}`}, grid</small></span>
               <span aria-hidden="true">{fineTune ? '▴' : '▾'}</span>
             </button>
             {fineTune && (
               <div id="ws-fine-tune" className={styles.fine}>
-                <SnapSlider id="ws-detail" label="Line detail" stops={DETAIL_STOPS} value={settings.detail} onChange={(v) => update({ detail: v })} />
-                <Stepper label="Shading" options={VALUE_OPTIONS} value={settings.valueSteps} format={(v) => `${v} tones`} onChange={(v) => update({ valueSteps: v })} />
-                {usesPaints && <Stepper label={colorWord} options={PALETTE_OPTIONS} value={settings.paletteSize} format={(v) => `up to ${v}`} onChange={(v) => update({ paletteSize: v })} />}
+                {isNumbered ? (
+                  <>
+                    <Stepper label="Colors" options={COLOR_OPTIONS} value={settings.paletteSize} format={(v) => `up to ${v}`} onChange={(v) => update({ paletteSize: v })} />
+                    <Stepper label="Smallest area" options={SMALLEST_AREAS.map((area) => area.value)} value={settings.smallestArea} format={(v) => SMALLEST_AREAS.find((area) => area.value === v)?.label ?? `${v}″`} onChange={(v) => update({ smallestArea: v })} />
+                  </>
+                ) : (
+                  <>
+                    <SnapSlider id="ws-detail" label="Line detail" stops={DETAIL_STOPS} value={settings.detail} onChange={(v) => update({ detail: v })} />
+                    <Stepper label="Shading" options={VALUE_OPTIONS} value={settings.valueSteps} format={(v) => `${v} tones`} onChange={(v) => update({ valueSteps: v })} />
+                    {usesPaints && <Stepper label={colorWord} options={PALETTE_OPTIONS} value={settings.paletteSize} format={(v) => `up to ${v}`} onChange={(v) => update({ paletteSize: v })} />}
+                  </>
+                )}
                 <Stepper label="Grid" options={GRID_OPTIONS} value={settings.gridSize} format={(v) => (v ? `${v}×${v}` : 'Off')} onChange={(v) => update({ gridSize: v, layers: { ...settings.layers, grid: v > 0 } })} />
               </div>
             )}
             <Stepper label="Size" options={SIZES[template.medium].options} value={settings.size} format={(v) => formatSize(template.medium, v)} onChange={(v) => update({ size: v })} />
-            <p className={styles.time}>About <b>{timeLabel}</b> of {mediumLabel.toLowerCase()} work</p>
+            <p className={styles.time}>About <b>{timeLabel}</b> of {isNumbered ? 'painting' : `${mediumLabel.toLowerCase()} work`}</p>
             {saveNote && isOwner && <HandNote className={styles.saved}><span role="status">{saveNote}</span></HandNote>}
             {!isOwner && <HandNote className={styles.saved}>tweak away · changes stay with you</HandNote>}
             <div className={styles.printSection}>
@@ -520,7 +591,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
               {isRealSize && <p className={styles.printNote}>When you print, choose 100% or “Actual size” and keep the default margins.</p>}
             </div>
             <div className={styles.exports}>
-              <Button onClick={downloadPng} disabled={!layerData}>Download PNG</Button>
+              <Button onClick={downloadPng} disabled={!canDownload}>Download PNG</Button>
               <Button variant="paper" onClick={() => window.print()} disabled={!canPrint}>Print pack</Button>
             </div>
             {isOwner && isGuest && (
