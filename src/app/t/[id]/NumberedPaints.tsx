@@ -7,15 +7,17 @@ import styles from './Workspace.module.css';
 /** A color in the key, named by the mix to start from. */
 export type KeyColor = NumberedColor & { name: string };
 
+/** "1 area", "2 areas". */
+export const plural = (amount: number, word: string) => `${amount} ${word}${amount === 1 ? '' : 's'}`;
+
 export const shareLabel = (share: number) => (share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`);
 
 /** The numbered tin, the key, and the tubes to buy. */
 export function NumberedPaints({ title, colors, tubes }: { title: string; colors: KeyColor[]; tubes: ShoppingItem[] }) {
   if (!colors.length) return <HandNote>mixing the paints…</HandNote>;
-  const count = (amount: number, word: string) => `${amount} ${word}${amount === 1 ? '' : 's'}`;
   return (
     <>
-      <PaintTin colors={colors} label={`${count(colors.length, 'color')} · ${count(tubes.length, 'tube')}`} numbered />
+      <PaintTin colors={colors} label={`${plural(colors.length, 'color')} · ${plural(tubes.length, 'tube')}`} numbered />
       <ol className={`${styles.shares} ${styles.key}`} aria-label="Paint key">
         {colors.map(({ number, hex, name, share }) => (
           <li key={number}>

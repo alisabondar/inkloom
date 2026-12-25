@@ -332,6 +332,14 @@ describe('Workspace, paint by number', () => {
     expect(note()).toBeVisible();
   });
 
+  it('says "1 area" and "1 color", not "1 areas"', () => {
+    useNumberedPicture.mockReturnValue({ ...drawn, levels: { beginner: { areas: 1, closeUp: '' } }, picture: { ...picture, areas: [picture.areas[0]], colors: [{ ...colors[0], share: 1 }] } });
+    render(<Workspace template={numbered} isOwner />);
+    expect(screen.getByRole('img', { name: '1 numbered area in 1 color' })).toBeInTheDocument();
+    expect(detail().getByRole('button', { name: /fewer areas/i })).toHaveTextContent(/1 area$/);
+    expect(screen.getByTestId('number-key')).toHaveTextContent('1 color · 1 area · 16″ canvas');
+  });
+
   it('saves nothing for a visitor', async () => {
     vi.useFakeTimers();
     render(<Workspace template={{ ...numbered, is_public: true }} isOwner={false} />);

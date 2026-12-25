@@ -17,7 +17,7 @@ import type { TemplateCard } from '@/lib/db/queries';
 import type { WorkspaceLayer } from '@/lib/db/types';
 import type { ActionState } from '@/lib/validation';
 import { deleteTemplateAction, setVisibilityAction, updateWorkspaceSettingsAction } from '@/app/actions/templates';
-import { NumberedPaints } from './NumberedPaints';
+import { NumberedPaints, plural } from './NumberedPaints';
 import { NumberedSheet } from './NumberedSheet';
 import { closeUp, drawNumbered } from './numberedArt';
 import { PrintPack, type NumberKey, type RealSize } from './PrintPack';
@@ -440,13 +440,13 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const grid = settings.layers.grid && settings.gridSize > 0 ? settings.gridSize : 0;
   const timeLabel = formatMinutes(plan.totalMinutes);
   const sheetLabel = areas
-    ? `${areas.areas.length} numbered areas in ${areas.colors.length} colors`
+    ? `${plural(areas.areas.length, 'numbered area')} in ${plural(areas.colors.length, 'color')}`
     : `${template.title}: ${layerOrder.filter((l) => settings.layers[l.id]).map((l) => l.label).join(', ') || 'no layers'} visible`;
   const levelsTitle = isNumbered ? 'How much detail' : 'Starting point';
   const levelPictures: Partial<Record<Difficulty, string>> = isNumbered
     ? { beginner: numbered.levels.beginner?.closeUp, intermediate: numbered.levels.intermediate?.closeUp, advanced: numbered.levels.advanced?.closeUp }
     : presetThumbs;
-  const areaCount = (level: Difficulty) => (numbered.levels[level] ? `${numbered.levels[level].areas} areas` : 'counting…');
+  const areaCount = (level: Difficulty) => (numbered.levels[level] ? plural(numbered.levels[level].areas, 'area') : 'counting…');
   const hasLittleToPaint = areas?.colors.some((color) => color.share >= MOSTLY_ONE_COLOR) ?? false;
 
   return (

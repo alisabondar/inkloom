@@ -5,7 +5,7 @@ import type { PlacedNumber } from '@/lib/paintByNumber/numbers';
 import type { TracedLine } from '@/lib/processing';
 import { SHEET, sheetLayout, type Sheet, type SheetLayout } from '@/lib/sheets';
 import type { ShoppingColor, ShoppingItem } from '@/lib/shopping';
-import { shareLabel, type KeyColor } from './NumberedPaints';
+import { plural, shareLabel, type KeyColor } from './NumberedPaints';
 import { NumberLabels } from './NumberedSheet';
 import styles from './PrintPack.module.css';
 
@@ -157,7 +157,7 @@ function NumberKeyPage({ title, imageUrl, numberKey }: { title: string; imageUrl
   return (
     <section className={`${styles.sheet} ${styles.key}`} data-testid="number-key">
       <h1>{title}</h1>
-      <p>Paint key · {colors.length} colors · {areas} areas · {size}″ canvas · Inkloom</p>
+      <p>Paint key · {plural(colors.length, 'color')} · {plural(areas, 'area')} · {size}″ canvas · Inkloom</p>
       <div className={styles.keyTop}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {imageUrl && <img src={imageUrl} alt="" className={styles.keyImage} />}
