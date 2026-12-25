@@ -12,7 +12,10 @@ import { VIEWPORTS } from './pages';
 //
 // SIGNED_IN_CONCEPTS=<path> adds a concepts page, which needs real generation ids:
 //   SIGNED_IN_CONCEPTS="/create/concepts?batch=<id>&ids=<id>,<id>"
-const { SIGNED_IN_URL, SIGNED_IN_CONCEPTS } = process.env;
+//
+// SIGNED_IN_NUMBERS=/t/<id> adds a paint-by-number template. The other tests then use your newest template
+// that isn't that one, so it should be another medium.
+const { SIGNED_IN_URL, SIGNED_IN_CONCEPTS, SIGNED_IN_NUMBERS } = process.env;
 test.skip(!SIGNED_IN_URL, 'needs SIGNED_IN_URL');
 
 const PAGES = {
@@ -23,10 +26,13 @@ const PAGES = {
   ...(SIGNED_IN_CONCEPTS ? { concepts: SIGNED_IN_CONCEPTS } : {}),
 };
 
-async function openWorkspace(page: Page) {
-  await page.goto('/projects');
-  const template = await page.locator('a[href^="/t/"]').first().getAttribute('href');
-  await page.goto(template!);
+async function openWorkspace(page: Page, path?: string) {
+  let template = path;
+  if (!template) {
+    await page.goto('/projects');
+    template = (await page.locator(`a[href^="/t/"]:not([href="${SIGNED_IN_NUMBERS}"])`).first().getAttribute('href'))!;
+  }
+  await page.goto(template);
   // Ready once the sheet has been drawn from the concept image.
   await page.getByRole('button', { name: 'Download PNG', disabled: false }).waitFor();
   await page.getByText('redrawing…').waitFor({ state: 'detached' });
@@ -58,6 +64,22 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
       // On a phone the layers scroll sideways, and axe can't judge the card cut off by the edge.
       await page.getByRole('button', { name: 'Line art' }).evaluate((card) => { card.parentElement!.style.flexWrap = 'wrap'; });
       await expectAccessible(page);
+      await page.getByRole('tab', { name: 'Plan' }).click();
+      await expectAccessible(page);
+    });
+
+    test('paint by number has no accessibility violations on either tab', async ({ page }) => {
+      test.skip(!SIGNED_IN_NUMBERS, 'needs SIGNED_IN_NUMBERS');
+      await openWorkspace(page, SIGNED_IN_NUMBERS);
+      await page.getByRole('button', { name: /fine-tune/i }).click();
+      await page.getByRole('button', { name: 'Finished look' }).click();
+      await expect(page.getByText('counting…')).toHaveCount(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.getByRole('button', { name: 'Numbers' }).evaluate((card) => { card.parentElement!.style.flexWrap = 'wrap'; });
+      // axe can't judge the contrast of text in a drawing. The numbers are ink with a paper edge, which has plenty.
+      const { violations, unjudged } = await scan(page);
+      expect(violations).toEqual([]);
+      expect(unjudged.filter((item) => !item.startsWith('color-contrast text['))).toEqual([]);
       await page.getByRole('tab', { name: 'Plan' }).click();
       await expectAccessible(page);
     });
@@ -147,6 +169,46 @@ test('Print waits while the sheet is redrawn, so it never prints the old picture
   });
   expect(during).toEqual({ redrawing: true, printDisabled: true });
   await expect(print).toBeEnabled();
+});
+
+test('paint by number prints its key, map, numbered sheets and plan', async ({ page }) => {
+  test.skip(!SIGNED_IN_NUMBERS, 'needs SIGNED_IN_NUMBERS');
+  await page.route('**/t/*', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+  await openWorkspace(page, SIGNED_IN_NUMBERS);
+  await hydrated(page);
+  const print = page.getByRole('button', { name: 'Print pack' });
+  const real = page.getByRole('radio', { name: /real size/i });
+  await expect(real).toBeChecked();
+  const formats = ['Letter', 'A4'] as const;
+  for (const level of [/fewer areas/i, /more areas/i]) {
+    await page.getByRole('button', { name: level }).click();
+    await expect(print).toBeEnabled();
+    const sheets = Number((await real.textContent())!.match(/(\d+) sheets/)![1]);
+    for (const format of formats) {
+      const pdf = await page.pdf({ format });
+      // One page each for the key, the map and the plan.
+      expect(pdfPages(pdf), `${level} on ${format}`).toBe(3 + sheets);
+      expect(pdf.toString('latin1').includes('/SoftLight'), 'blending in the print').toBe(false);
+    }
+    await page.emulateMedia({ media: 'print' });
+    const drawn = await page.getByTestId('sheet-art').evaluateAll((all) => all.map((art) => {
+      const { width, height } = art.getBoundingClientRect();
+      const points = (width / (art as unknown as SVGSVGElement).viewBox.baseVal.width) * 0.75;
+      return { width: width / 96, height: height / 96, fonts: [...art.querySelectorAll('text')].map((text) => Number(text.getAttribute('font-size')) * points) };
+    }));
+    await page.emulateMedia({ media: null });
+    expect(drawn).toHaveLength(sheets);
+    for (const { width, height, fonts } of drawn) {
+      expect(width).toBeLessThanOrEqual(7.001);
+      expect(height).toBeLessThanOrEqual(9.001);
+      expect(fonts.length).toBeGreaterThan(0);
+      // Sizes are rounded to a tenth of a pixel, so allow for that.
+      expect(Math.min(...fonts)).toBeGreaterThanOrEqual(5.4);
+      expect(Math.max(...fonts)).toBeLessThanOrEqual(9.1);
+    }
+  }
+  await page.getByRole('radio', { name: /one page/i }).click();
+  for (const format of formats) expect(pdfPages(await page.pdf({ format })), `one page on ${format}`).toBe(3);
 });
 
 // These restyle a studio button, so they depend on winning over its own styles.

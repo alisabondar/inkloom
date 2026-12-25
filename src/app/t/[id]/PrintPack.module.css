@@ -11,9 +11,13 @@
   .printPage { break-after: page; page-break-after: always; padding: 0; }
   .printPage:last-child { break-after: auto; page-break-after: auto; }
   .printImage { display: block; width: 100%; max-height: 85vh; object-fit: contain; }
-  .keyTop { display: flex; gap: 0.3in; align-items: flex-start; margin: 0 0 12px; }
-  .keyTop h2 { margin-top: 0; }
-  .keyImage { max-width: 3in; max-height: 3in; }
+  /* The key fits one page even with 24 colors. */
+  .key { font-size: 12px; }
+  .key h1, .key h2 { font-weight: 700; }
+  .key h1 { font-size: 16px; }
+  .keyTop { display: flex; gap: 0.3in; align-items: flex-start; margin: 0.1in 0; }
+  .keyTop ul { columns: 2; margin: 0.05in 0 0.1in; padding: 0; list-style: none; }
+  .keyImage { max-width: 2.2in; max-height: 2.2in; }
   .legend { width: 100%; border-collapse: collapse; font-size: 12px; margin: 0 0 18px; }
   .legend th { text-align: left; font-weight: 700; border-bottom: 1.5px solid #000; padding: 4px 8px; }
   .legend td { border-bottom: 1px solid #ccc; padding: 4px 8px; vertical-align: middle; }

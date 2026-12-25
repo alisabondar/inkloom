@@ -155,7 +155,7 @@ function RealSizePages({ title, mediumLabel, imageUrl, realSize }: { title: stri
 function NumberKeyPage({ title, imageUrl, numberKey }: { title: string; imageUrl: string; numberKey: NumberKey }) {
   const { colors, tubes, areas, size } = numberKey;
   return (
-    <section className={styles.printPage} data-testid="number-key">
+    <section className={`${styles.sheet} ${styles.key}`} data-testid="number-key">
       <h1>{title}</h1>
       <p>Paint key · {colors.length} colors · {areas} areas · {size}″ canvas · Inkloom</p>
       <div className={styles.keyTop}>
@@ -164,6 +164,8 @@ function NumberKeyPage({ title, imageUrl, numberKey }: { title: string; imageUrl
         <div>
           <h2>Tubes to buy</h2>
           <ul>{tubes.map(({ name, code }) => <li key={name}>☐ {name}{code ? ` (${code})` : ''}</li>)}</ul>
+          <p>{AMOUNTS_NOTE}</p>
+          <p>{MIX_NOTE}</p>
         </div>
       </div>
       <table className={styles.legend}>
@@ -186,8 +188,6 @@ function NumberKeyPage({ title, imageUrl, numberKey }: { title: string; imageUrl
           ))}
         </tbody>
       </table>
-      <p>{AMOUNTS_NOTE}</p>
-      <p>{MIX_NOTE}</p>
     </section>
   );
 }
