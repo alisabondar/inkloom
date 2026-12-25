@@ -197,7 +197,12 @@ function LayerCardDemo() {
   );
 }
 
-const PaintTinDemo = () => <PaintTin colors={PALETTE} label={`${PALETTE.length} paints · matched`} />;
+const PaintTinDemo = () => (
+  <Row>
+    <PaintTin colors={PALETTE} label={`${PALETTE.length} paints · matched`} />
+    <PaintTin colors={PALETTE} label="numbered" numbered />
+  </Row>
+);
 
 const CopyButtonDemo = () => <Row><span>DMC 762</span><CopyButton text="DMC 762" label="Copy DMC 762" /></Row>;
 

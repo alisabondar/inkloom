@@ -28,7 +28,7 @@ Inkloom is a template studio for artists. Describe an idea (or upload a referenc
 
 **[See it live → inkloom.vercel.app/studio](https://inkloom.vercel.app/studio)**
 
-Every screen is made from Studio Table 1.0: 21 React components, and named values for color, type, spacing and shadow. Its page shows each component working, with when to use it, when not to, and how it behaves with a keyboard and a screen reader.
+Every screen is made from Studio Table 1.1: 21 React components, and named values for color, type, spacing and shadow. Its page shows each component working, with when to use it, when not to, and how it behaves with a keyboard and a screen reader.
 
 | In the code | Before | Now |
 |---|---|---|

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CONTRAST_PAIRS, contrastRatio } from '@/components/studio/contrast';
+import { CONTRAST_PAIRS, contrastRatio, isLight } from '@/components/studio/contrast';
 
 const css = readFileSync('src/styles/globals.css', 'utf8');
 
@@ -35,5 +35,16 @@ describe('contrast', () => {
     const page = readFileSync('src/app/auth/callback/route.ts', 'utf8');
     expect(page).toContain(`desk: '${token('desk')}'`);
     expect(page).toContain(`ink: '${token('ink')}'`);
+  });
+});
+
+describe('isLight', () => {
+  it('picks the more readable of black and white, which always has enough contrast', () => {
+    for (let value = 0; value < 256; value++) {
+      const gray = `#${value.toString(16).padStart(2, '0').repeat(3)}`;
+      const [chosen, other] = isLight(gray) ? ['#000000', '#ffffff'] : ['#ffffff', '#000000'];
+      expect(contrastRatio(gray, chosen)).toBeGreaterThanOrEqual(contrastRatio(gray, other));
+      expect(contrastRatio(gray, chosen)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

@@ -125,6 +125,10 @@
   box-shadow: inset 0 0 0 3px #e9e6df, inset 0 2px 5px rgba(0,0,0,.4);
 }
 button.pan { cursor: pointer; }
+.pansNumbered { grid-template-columns: repeat(4, 1fr); }
+.panDark, .panLight { display: grid; place-items: center; font: 700 var(--studio-text-md) var(--studio-font-body); }
+.panDark { color: #000; }
+.panLight { color: #fff; }
 .tinLabel { font-family: var(--studio-font-hand); color: #e9e6df; font-size: var(--studio-hand-md); margin-top: 8px; text-align: center; }
 /* studio-allow-end */
 

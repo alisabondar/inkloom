@@ -78,6 +78,11 @@ describe('action schemas', () => {
     expect(workspaceSettingsSchema({ ...base, id: 'not-a-uuid' }).ok).toBe(false);
     expect(workspaceSettingsSchema({ ...base, size: 8 }).ok).toBe(true);
     expect(workspaceSettingsSchema({ ...base, size: 200 }).ok).toBe(false);
+    expect(workspaceSettingsSchema({ ...base, paletteSize: 24 }).ok).toBe(true);
+    expect(workspaceSettingsSchema({ ...base, paletteSize: 25 }).ok).toBe(false);
+    expect(workspaceSettingsSchema({ ...base, smallestArea: 0.13 })).toMatchObject({ ok: true, data: { smallestArea: 0.13 } });
+    expect(workspaceSettingsSchema({ ...base, smallestArea: 0 }).ok).toBe(false);
+    expect(workspaceSettingsSchema({ ...base, smallestArea: 2 }).ok).toBe(false);
   });
 });
 

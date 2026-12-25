@@ -89,6 +89,16 @@ describe('studio components', () => {
     expect(screen.getByRole('img', { name: 'Palette: Cadmium red, Ultramarine' })).toBeInTheDocument();
   });
 
+  it('PaintTin can number its colors, on the pans and in its name', () => {
+    const colors = [{ hex: '#ffffff', name: 'Titanium white' }, { hex: '#0000ff', name: 'Ultramarine' }];
+    const { rerender } = render(<PaintTin label="2 colors" colors={colors} numbered />);
+    const tin = screen.getByRole('img', { name: '2 colors: 1 Titanium white, 2 Ultramarine' });
+    expect(tin.querySelectorAll('[title]')).toHaveLength(2);
+    expect([...tin.querySelectorAll('[title]')].map((pan) => pan.textContent)).toEqual(['1', '2']);
+    rerender(<PaintTin label="2 colors" colors={colors} />);
+    expect(screen.getByRole('img').querySelector('[title]')).toBeEmptyDOMElement();
+  });
+
   it('exports the four default tape colors as tokens', () => {
     expect(TAPE_COLORS).toEqual([1, 2, 3, 4].map((n) => `var(--studio-washi-${n})`));
   });

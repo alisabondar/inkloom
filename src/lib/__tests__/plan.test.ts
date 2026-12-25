@@ -20,7 +20,7 @@ describe('buildProjectPlan', () => {
   });
 
   it('references palette names for color mediums', () => {
-    for (const medium of ['watercolor', 'acrylic', 'paint-by-number', 'embroidery'] as Medium[]) {
+    for (const medium of ['watercolor', 'acrylic', 'embroidery'] as Medium[]) {
       const text = JSON.stringify(buildProjectPlan({ medium, palette, valueSteps: 4, difficulty: 'beginner' }));
       for (const c of palette) expect(text).toContain(c.name);
     }
@@ -36,10 +36,41 @@ describe('buildProjectPlan', () => {
     expect(titles.indexOf('Value 2 of 4')).toBeLessThan(titles.indexOf('Value 4 of 4'));
   });
 
-  it('paints largest paint-by-number regions first', () => {
-    const steps = buildProjectPlan({ medium: 'paint-by-number', palette, valueSteps: 3, difficulty: 'beginner' }).steps;
-    expect(steps[1].title).toContain('Yellow ochre');
-    expect(steps[3].title).toContain('Burnt sienna');
+  describe('paint by number', () => {
+    // The key numbers its colors from light to dark, so the plan gets them in that order.
+    const key = (count: number) => Array.from({ length: count }, (_, i): PaletteColor => ({ ...palette[0], share: 1 / count, name: `mix ${i + 1}` }));
+    const numbered = (count: number, more: { regions?: number; size?: number } = {}) =>
+      buildProjectPlan({ medium: 'paint-by-number', palette: key(count), valueSteps: 5, difficulty: 'intermediate', regions: 188, tubes: ['Titanium white', 'Ultramarine'], ...more });
+
+    it('paints from light to dark, by the numbers in the key', () => {
+      const { steps } = numbered(16);
+      expect(steps.map((s) => s.title)).toEqual([
+        'Print and tape the sheets', 'Transfer to the canvas', 'Mix the paints',
+        'Paint the light colors', 'Paint the middle colors', 'Paint the dark colors', 'Touch up the edges',
+      ]);
+      expect(steps[3].detail).toContain('numbers 1 to 6');
+      expect(steps[4].detail).toContain('numbers 7 to 11');
+      expect(steps[5].detail).toContain('numbers 12 to 16');
+    });
+
+    it('has only the painting steps it needs', () => {
+      expect(numbered(2).steps.map((s) => s.title).filter((title) => title.startsWith('Paint the'))).toEqual(['Paint the light colors', 'Paint the dark colors']);
+      expect(numbered(2).steps[3].detail).toContain('number 1.');
+      expect(numbered(1).steps.map((s) => s.title).filter((title) => title.startsWith('Paint the'))).toEqual(['Paint the light colors']);
+    });
+
+    it('takes 5 minutes a color, 1 an area, and 90 for a 16 inch canvas, more for a bigger one', () => {
+      expect(Math.abs(numbered(16).totalMinutes - 358)).toBeLessThanOrEqual(5);
+      const more = numbered(16, { regions: 288 }).totalMinutes - numbered(16).totalMinutes;
+      expect(Math.abs(more - 100)).toBeLessThanOrEqual(10); // each step is rounded to 5 minutes
+      expect(numbered(16, { size: 24 }).totalMinutes).toBeGreaterThan(numbered(16).totalMinutes);
+    });
+
+    it('lists the tubes and tools, not the mixes', () => {
+      const { materials } = numbered(16, { size: 20 });
+      expect(materials).toEqual(expect.arrayContaining(['20″ canvas', 'Titanium white', 'Ultramarine', 'Transfer paper', 'Small brushes (sizes 0, 2 and 4)']));
+      expect(materials.join()).not.toMatch(/#|mix \d/);
+    });
   });
 
   it('embroidery backstitches outlines before fills', () => {
@@ -52,7 +83,7 @@ describe('buildProjectPlan', () => {
   });
 
   it('scales time with difficulty, regions and value steps', () => {
-    const base = { medium: 'paint-by-number' as Medium, palette, valueSteps: 3, regions: 40 };
+    const base = { medium: 'embroidery' as Medium, palette, valueSteps: 3, regions: 40 };
     const easy = buildProjectPlan({ ...base, difficulty: 'beginner' }).totalMinutes;
     const hard = buildProjectPlan({ ...base, difficulty: 'advanced' }).totalMinutes;
     expect(hard).toBeGreaterThan(easy);

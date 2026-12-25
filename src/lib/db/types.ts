@@ -44,6 +44,8 @@ export interface WorkspaceSettings {
   weight?: number;
   valueSteps?: number;
   paletteSize?: number;
+  /** Paint by number only: how wide an area must be, in inches. */
+  smallestArea?: number;
   gridSize?: number;
   /** Finished size in inches (longest side, or hoop diameter). */
   size?: number;

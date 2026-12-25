@@ -23,3 +23,6 @@ export function contrastRatio(a: string, b: string): number {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 }
+
+/** Whether black is easier to read on this color than white is. */
+export const isLight = (hex: string) => luminance(hex) > Math.sqrt(1.05 * 0.05) - 0.05;

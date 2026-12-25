@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). **Major:** a component, prop or token is removed or renamed. **Minor:** something is added. **Patch:** a fix.
 
+## 1.1.0
+
+**Added**
+
+- `PaintTin` takes `numbered`, which numbers its colors for a paint-by-number key.
+
 ## 1.0.0
 
 The first release. Every screen in Inkloom uses it.

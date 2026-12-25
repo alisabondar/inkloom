@@ -218,6 +218,7 @@ export const DOCS: Record<string, ComponentDoc> = {
       colors: { type: '{ hex, name }[]' },
       label: { type: 'string' },
       onSelect: { type: '(hex) => void', note: 'Turns the colors into buttons' },
+      numbered: { type: 'boolean', note: 'Numbers the colors, for a key' },
     },
   } satisfies ComponentDoc<PaintTinProps>,
 

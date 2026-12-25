@@ -96,6 +96,8 @@ export function buildProjectPlan(input: {
   regions?: number;
   /** Finished size in inches (longest side, or hoop diameter). Defaults to the medium's reference size. */
   size?: number;
+  /** Paint by number only: the tubes its mixes need. Its palette comes in the key's order. */
+  tubes?: string[];
 }): ProjectPlan {
   const { medium, palette, difficulty } = input;
   const valueSteps = Math.max(2, Math.round(input.valueSteps));
@@ -146,16 +148,7 @@ export function buildProjectPlan(input: {
       ];
       break;
     case 'paint-by-number':
-      materials = ['Printed numbered canvas or template', 'Fine detail brushes (sizes 0, 2, 4)', 'Water cup and paper towel', ...byShare.map((c, i) => `#${i + 1} ${c.name} (${c.hex})`)];
-      steps = [
-        { title: 'Print and prepare', detail: `Print the numbered template and set out the ${palette.length} paints in number order.`, minutes: m(10) },
-        ...byShare.map((c, i) => ({
-          title: `Paint #${i + 1} ${c.name}`,
-          detail: `Fill every region numbered ${i + 1} with ${c.name}; it covers about ${Math.round(c.share * 100)}% of the picture, so do it ${i === 0 ? 'first' : 'next'}.`,
-          minutes: m(5 + (regions * c.share) / 2, 'area'),
-        })),
-        { title: 'Touch up outlines', detail: 'Fix any missed spots and cover visible numbers with a second coat.', minutes: m(15, 'edge') },
-      ];
+      ({ materials, steps } = numberedPlan({ colors: palette, tubes: input.tubes ?? [], areas: regions, size: input.size ?? reference }));
       break;
     case 'embroidery': {
       const fabric = fabricColor(palette);
@@ -201,6 +194,45 @@ export function buildProjectPlan(input: {
 function lightness(c: PaletteColor): number {
   const [r, g, b] = c.rgb;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** What painting takes on a canvas of the reference size, before counting its colors and areas. */
+const CANVAS_MINUTES = 90;
+const MINUTES_PER_COLOR = 5;
+const MINUTES_PER_AREA = 1;
+
+const roundMinutes = (minutes: number) => Math.max(5, Math.round(minutes / 5) * 5);
+
+/** Follows the key: colors keep their numbers and are painted light to dark. */
+function numberedPlan({ colors, tubes, areas, size }: { colors: PaletteColor[]; tubes: string[]; areas: number; size: number }): Pick<ProjectPlan, 'materials' | 'steps'> {
+  const canvas = scaleMinutes(CANVAS_MINUTES, 'area', size / SIZES['paint-by-number'].reference);
+  const painting = areas * MINUTES_PER_AREA + (canvas * 5) / 9;
+  const third = Math.ceil(colors.length / 3);
+  const twoThirds = third + Math.ceil((colors.length - third) / 2);
+  const groups = [
+    { title: 'light', from: 0, to: third, tip: 'Two thin coats cover the outlines better than one thick one.' },
+    // Two colors are a light and a dark one.
+    ...(colors.length > 2 ? [{ title: 'middle', from: third, to: twoThirds, tip: 'Let the light colors dry first.' }] : []),
+    { title: 'dark', from: colors.length > 2 ? twoThirds : third, to: colors.length, tip: 'Rest your hand on a clean sheet of paper so you don’t smudge the rest.' },
+  ].filter(({ from, to }) => to > from);
+
+  return {
+    materials: [`${size}″ canvas`, ...tubes, 'Transfer paper', 'Small brushes (sizes 0, 2 and 4)', 'Palette for mixing', 'Water cup and cloth'],
+    steps: [
+      { title: 'Print and tape the sheets', detail: 'Print at 100%, check the 2-inch line with a ruler, then cut and tape the sheets together.', minutes: roundMinutes(canvas / 9) },
+      { title: 'Transfer to the canvas', detail: 'Lay transfer paper on the canvas and the template on top. Trace every outline and number.', minutes: roundMinutes((canvas * 2) / 9) },
+      { title: 'Mix the paints', detail: `Mix all ${colors.length} colors from the key. Compare a dab of each with its swatch, and mix enough for two coats.`, minutes: roundMinutes(colors.length * MINUTES_PER_COLOR) },
+      ...groups.map(({ title, from, to, tip }) => {
+        const share = colors.slice(from, to).reduce((sum, color) => sum + color.share, 0);
+        return {
+          title: `Paint the ${title} colors`,
+          detail: `Fill every area marked with ${to - from > 1 ? `numbers ${from + 1} to ${to}` : `number ${to}`}. ${tip}`,
+          minutes: roundMinutes(painting * share),
+        };
+      }),
+      { title: 'Touch up the edges', detail: 'Cover any numbers or lines that still show, and straighten edges with a small brush.', minutes: roundMinutes(canvas / 9) },
+    ],
+  };
 }
 
 /** One step per value beyond the first (lightest) value. */
