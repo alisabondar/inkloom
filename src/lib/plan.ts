@@ -102,6 +102,8 @@ export function buildProjectPlan(input: {
   size?: number;
   /** Paint by number only: the tubes its mixes need. Its palette comes in the key's order. */
   tubes?: string[];
+  /** Paint by number only: the template is printed on one page instead of at canvas size. */
+  onePage?: boolean;
 }): ProjectPlan {
   const { medium, palette, difficulty } = input;
   const valueSteps = Math.max(2, Math.round(input.valueSteps));
@@ -152,7 +154,7 @@ export function buildProjectPlan(input: {
       ];
       break;
     case 'paint-by-number':
-      ({ materials, steps } = numberedPlan({ colors: palette, tubes: input.tubes ?? [], areas: regions, size: input.size ?? reference }));
+      ({ materials, steps } = numberedPlan({ colors: palette, tubes: input.tubes ?? [], areas: regions, size: input.size ?? reference, onePage: input.onePage ?? false }));
       break;
     case 'embroidery': {
       const fabric = fabricColor(palette);
@@ -208,7 +210,7 @@ const MINUTES_PER_AREA = 1;
 const roundMinutes = (minutes: number) => Math.max(5, Math.round(minutes / 5) * 5);
 
 /** Follows the key: colors keep their numbers and are painted light to dark. */
-function numberedPlan({ colors, tubes, areas, size }: { colors: PaletteColor[]; tubes: string[]; areas: number; size: number }): Pick<ProjectPlan, 'materials' | 'steps'> {
+function numberedPlan({ colors, tubes, areas, size, onePage }: { colors: PaletteColor[]; tubes: string[]; areas: number; size: number; onePage: boolean }): Pick<ProjectPlan, 'materials' | 'steps'> {
   const canvas = scaleMinutes(CANVAS_MINUTES, 'area', size / SIZES['paint-by-number'].reference);
   const painting = areas * MINUTES_PER_AREA + (canvas * 5) / 9;
   const third = Math.ceil(colors.length / 3);
@@ -223,8 +225,19 @@ function numberedPlan({ colors, tubes, areas, size }: { colors: PaletteColor[]; 
   return {
     materials: [`${size}″ canvas`, ...tubes, 'Transfer paper', 'Small brushes (sizes 0, 2 and 4)', 'Palette for mixing', 'Water cup and cloth'],
     steps: [
-      { title: 'Print and tape the sheets', detail: 'Print at 100%, check the 2-inch line with a ruler, then cut and tape the sheets together.', minutes: roundMinutes(canvas / 9) },
-      { title: 'Transfer to the canvas', detail: 'Lay transfer paper on the canvas and the template on top. Trace every outline and number.', minutes: roundMinutes((canvas * 2) / 9) },
+      {
+        ...(onePage
+          ? { title: 'Print the page', detail: 'Print the template and the key. The numbers are easier to read at real size.' }
+          : { title: 'Print and tape the sheets', detail: 'Print at 100%, check the 2-inch line with a ruler, then cut and tape the sheets together.' }),
+        minutes: roundMinutes(canvas / 9),
+      },
+      {
+        title: 'Transfer to the canvas',
+        detail: onePage
+          ? 'The template is smaller than your canvas, so have a copy shop enlarge it first. Then lay transfer paper on the canvas and the template on top. Trace every outline and number.'
+          : 'Lay transfer paper on the canvas and the template on top. Trace every outline and number.',
+        minutes: roundMinutes((canvas * 2) / 9),
+      },
       { title: 'Mix the paints', detail: `Mix all ${colors.length} colors from the key. Compare a dab of each with its swatch, and mix enough for two coats.`, minutes: roundMinutes(colors.length * MINUTES_PER_COLOR) },
       ...groups.map(({ title, from, to, tip }) => {
         const share = colors.slice(from, to).reduce((sum, color) => sum + color.share, 0);

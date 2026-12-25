@@ -43,6 +43,8 @@ export interface NumberKey {
   areas: number;
   /** Finished length of the longest side, in inches. */
   size: number;
+  /** The template is printed on one page, not at the finished size. */
+  onePage?: boolean;
 }
 
 const round = (value: number, places = 2) => Number(value.toFixed(places));
@@ -153,11 +155,12 @@ function RealSizePages({ title, mediumLabel, imageUrl, realSize }: { title: stri
 }
 
 function NumberKeyPage({ title, imageUrl, numberKey }: { title: string; imageUrl: string; numberKey: NumberKey }) {
-  const { colors, tubes, areas, size } = numberKey;
+  const { colors, tubes, areas, size, onePage } = numberKey;
   return (
     <section className={`${styles.sheet} ${styles.key}`} data-testid="number-key">
       <h1>{title}</h1>
       <p>Paint key · {plural(colors.length, 'color')} · {plural(areas, 'area')} · {size}″ canvas · Inkloom</p>
+      {onePage && <p>Template printed to fit one page, smaller than the {size}″ canvas</p>}
       <div className={styles.keyTop}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {imageUrl && <img src={imageUrl} alt="" className={styles.keyImage} />}
@@ -212,12 +215,15 @@ export const PrintPack = memo(function PrintPack(props: {
   realSize?: RealSize;
   /** Paint by number only: prints this key first, instead of the palette and value scale. */
   numberKey?: NumberKey;
+  /** Why there's nothing to print yet. Prints this line instead of the pack. */
+  notReady?: string;
 }) {
-  const { title, mediumLabel, imageUrl, palette, fabric, valueSteps, plan, realSize, numberKey } = props;
+  const { title, mediumLabel, imageUrl, palette, fabric, valueSteps, plan, realSize, numberKey, notReady } = props;
   // Thread palettes print as a floss legend: DMC numbers in their own aligned column.
   const threads = palette.some((c) => c.code?.startsWith('DMC '));
+  if (notReady) return <div className={styles.print} data-testid="print-pack" aria-hidden="true"><p>{notReady}</p></div>;
   return (
-    <div className={styles.print} aria-hidden="true">
+    <div className={styles.print} data-testid="print-pack" aria-hidden="true">
       {numberKey && <NumberKeyPage title={title} imageUrl={imageUrl} numberKey={numberKey} />}
       {realSize ? <RealSizePages title={title} mediumLabel={mediumLabel} imageUrl={imageUrl} realSize={realSize} /> : (
         <section className={styles.printPage}>

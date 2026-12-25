@@ -16,28 +16,38 @@ const keyOf = ({ paletteSize, smallestArea, size }: NumberParams) => `${paletteS
 const levelsAt = (size: number) => Object.entries(LEVELS).map(([level, settings]) => ({ level: level as Difficulty, settings: { ...settings, size } }));
 
 /**
- * Asks a worker for pictures. If the worker can't start or breaks, they're drawn on the page instead.
- * `onAnswer` gets null when the picture can't be drawn at all.
+ * Asks a worker for one picture at a time. A picture asked for meanwhile waits, and a newer one takes
+ * its place, so quick changes don't pile up. If the worker can't start or breaks, pictures are drawn
+ * on the page instead. `onAnswer` gets null when the picture can't be drawn at all.
  */
 function createStudio(image: RasterImage, onAnswer: (key: string, picture: NumberedPicture | null) => void) {
-  const waiting = new Map<number, WorkerRequest & { numbers: NumberParams }>();
+  type Request = WorkerRequest & { numbers: NumberParams };
+  let current: Request | null = null;
+  let next: NumberParams | null = null;
   let lastId = 0;
   let worker: Worker | null = null;
   let stopped = false;
 
   const finish = (id: number, picture: NumberedPicture | null) => {
-    const request = waiting.get(id);
-    if (!request || stopped) return;
-    waiting.delete(id);
-    onAnswer(keyOf(request.numbers), picture);
+    if (stopped || current?.id !== id) return;
+    const { numbers } = current;
+    current = null;
+    if (next) start(next);
+    onAnswer(keyOf(numbers), picture);
   };
-  const drawHere = (id: number) => window.setTimeout(() => {
-    const request = waiting.get(id);
-    if (!request || stopped) return;
+  const drawHere = (request: Request) => window.setTimeout(() => {
+    if (stopped) return;
     let picture: NumberedPicture | null = null;
     try { picture = answer(request).picture ?? null; } catch { /* reported as null */ }
-    finish(id, picture);
+    finish(request.id, picture);
   });
+  const start = (numbers: NumberParams) => {
+    const request = { id: ++lastId, image, numbers };
+    current = request;
+    next = null;
+    if (worker) worker.postMessage(request satisfies WorkerRequest);
+    else drawHere(request);
+  };
 
   if (typeof Worker !== 'undefined') {
     try {
@@ -46,7 +56,7 @@ function createStudio(image: RasterImage, onAnswer: (key: string, picture: Numbe
       worker.onerror = () => {
         worker?.terminate();
         worker = null;
-        for (const id of waiting.keys()) drawHere(id);
+        if (current) drawHere(current);
       };
     } catch {
       worker = null;
@@ -55,12 +65,8 @@ function createStudio(image: RasterImage, onAnswer: (key: string, picture: Numbe
 
   return {
     ask(numbers: NumberParams) {
-      const key = keyOf(numbers);
-      if ([...waiting.values()].some((request) => keyOf(request.numbers) === key)) return;
-      const request = { id: ++lastId, image, numbers };
-      waiting.set(request.id, request);
-      if (worker) worker.postMessage(request satisfies WorkerRequest);
-      else drawHere(request.id);
+      if (!current) start(numbers);
+      else next = keyOf(current.numbers) === keyOf(numbers) ? null : numbers;
     },
     stop() {
       stopped = true;

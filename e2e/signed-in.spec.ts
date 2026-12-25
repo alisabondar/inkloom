@@ -70,6 +70,8 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
 
     test('paint by number has no accessibility violations on either tab', async ({ page }) => {
       test.skip(!SIGNED_IN_NUMBERS, 'needs SIGNED_IN_NUMBERS');
+      // Turning a layer on saves it. Stop that here, so the template stays as it was.
+      await page.route('**/t/*', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
       await openWorkspace(page, SIGNED_IN_NUMBERS);
       await page.getByRole('button', { name: /fine-tune/i }).click();
       await page.getByRole('button', { name: 'Finished look' }).click();
@@ -79,7 +81,7 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
       // axe can't judge the contrast of text in a drawing. The numbers are ink with a paper edge, which has plenty.
       const { violations, unjudged } = await scan(page);
       expect(violations).toEqual([]);
-      expect(unjudged.filter((item) => !item.startsWith('color-contrast text['))).toEqual([]);
+      expect(unjudged.filter((item) => !/^color-contrast (.* > )?text\[/.test(item))).toEqual([]);
       await page.getByRole('tab', { name: 'Plan' }).click();
       await expectAccessible(page);
     });
@@ -208,6 +210,8 @@ test('paint by number prints its key, map, numbered sheets and plan', async ({ p
     }
   }
   await page.getByRole('radio', { name: /one page/i }).click();
+  // The key is at its longest here, with 24 colors. Make its title wrap too, and it still fits one page.
+  await page.getByTestId('number-key').locator('h1').evaluate((title) => { title.textContent = 'A very long title '.repeat(7); });
   for (const format of formats) expect(pdfPages(await page.pdf({ format })), `one page on ${format}`).toBe(3);
 });
 

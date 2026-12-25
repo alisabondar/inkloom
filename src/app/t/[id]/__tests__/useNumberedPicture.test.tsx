@@ -66,14 +66,29 @@ describe('useNumberedPicture', () => {
     rerender({ ...balanced, size: 20 });
     rerender({ ...balanced, size: 24 });
     await settle();
-    expect(worker().asked.map((request) => request.numbers.size)).toEqual([16, 24]);
+    expect(result.current.busy).toBe(true);
     await worker().answer(0, 100);
+    expect(worker().asked.map((request) => request.numbers.size)).toEqual([16, 24]);
     expect(result.current).toMatchObject({ picture: null, busy: true });
     // The counts belong to a canvas size, so those for 16 inches aren't shown at 24.
     expect(result.current.levels).toEqual({});
     await worker().answer(1, 240);
     expect(result.current.busy).toBe(false);
     expect(result.current.picture?.areas).toHaveLength(240);
+  });
+
+  it('skips the choices in between when changes come faster than it can draw', async () => {
+    const { result, rerender, worker } = start();
+    await settle();
+    for (const paletteSize of [12, 10, 8, 6]) {
+      rerender({ ...balanced, paletteSize });
+      await settle();
+    }
+    expect(worker().asked).toHaveLength(1);
+    await worker().answer(0, 188);
+    expect(worker().asked.map((request) => request.numbers.paletteSize)).toEqual([16, 6]);
+    await worker().answer(1, 40);
+    expect(result.current).toMatchObject({ busy: false, picture: { areas: { length: 40 } } });
   });
 
   it('switches at once to a level it has already drawn', async () => {

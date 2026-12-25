@@ -398,6 +398,30 @@ describe('Workspace, paint by number', () => {
       expect(document.querySelectorAll('[data-testid=sheet] line').length).toBeGreaterThan(0);
     });
 
+    it('does not print a picture without numbers while redrawing, loading or after a failure', () => {
+      for (const state of [{ ...drawn, busy: true }, NOTHING_DRAWN]) {
+        useNumberedPicture.mockReturnValue(state);
+        const { container, unmount } = render(<Workspace template={{ ...numbered, conceptUrl: 'https://test.supabase.co/x.png' }} isOwner />);
+        const pack = container.querySelector('[data-testid=print-pack]')!;
+        expect(pack).toHaveTextContent('The numbers are still being drawn. Wait a moment, then print again.');
+        expect(pack.querySelectorAll('img, table, section')).toHaveLength(0);
+        unmount();
+      }
+      useNumberedPicture.mockReturnValue({ ...NOTHING_DRAWN, failed: true });
+      const { container } = render(<Workspace template={{ ...numbered, conceptUrl: 'https://test.supabase.co/x.png' }} isOwner />);
+      expect(container.querySelector('[data-testid=print-pack]')).toHaveTextContent('Could not split this picture into areas');
+    });
+
+    it('matches the key and the plan to one page or real size', () => {
+      render(<Workspace template={numbered} isOwner />);
+      const pack = document.querySelector('[data-testid=print-pack]')!;
+      expect(pack).toHaveTextContent('Check the 2-inch line');
+      expect(pack).toHaveTextContent('Print and tape the sheets');
+      fireEvent.click(screen.getByRole('radio', { name: /one page/i }));
+      expect(pack).not.toHaveTextContent(/2-inch|tape the sheets/);
+      expect(screen.getByTestId('number-key')).toHaveTextContent('Template printed to fit one page, smaller than the 16″ canvas');
+    });
+
     it('prints the key first, with the numbers and mixes on screen', () => {
       render(<Workspace template={numbered} isOwner />);
       const mixes = (rows: Element[]) => rows.map((row) => row.textContent);

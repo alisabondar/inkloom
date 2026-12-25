@@ -156,6 +156,17 @@ describe('PrintPack, paint by number', () => {
     expect(sheets[0].querySelector('path')).toHaveAttribute('stroke-width', '1.01');
   });
 
+  it('prints only a short line until the numbers are ready', () => {
+    const { container } = render(
+      <PrintPack
+        title="Lemons" mediumLabel="Paint by number" imageUrl="data:image/png;base64,finished" palette={[]} valueSteps={5}
+        plan={{ materials: [], steps: [], totalMinutes: 60 }} notReady="Still drawing."
+      />,
+    );
+    expect(container).toHaveTextContent(/^Still drawing\.$/);
+    expect(container.querySelector('img')).toBeNull();
+  });
+
   it('fits one page without a map or a ruler, since it isn’t true size', () => {
     renderNumbered({ size: 7, onePage: true, numbers: [[at(1, 100, 100)]] });
     const sheets = screen.getAllByTestId('sheet');

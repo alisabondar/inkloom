@@ -43,7 +43,7 @@ describe('buildProjectPlan', () => {
   describe('paint by number', () => {
     // The key numbers its colors from light to dark, so the plan gets them in that order.
     const key = (count: number) => Array.from({ length: count }, (_, i): PaletteColor => ({ ...palette[0], share: 1 / count, name: `mix ${i + 1}` }));
-    const numbered = (count: number, more: { regions?: number; size?: number } = {}) =>
+    const numbered = (count: number, more: { regions?: number; size?: number; onePage?: boolean } = {}) =>
       buildProjectPlan({ medium: 'paint-by-number', palette: key(count), valueSteps: 5, difficulty: 'intermediate', regions: 188, tubes: ['Titanium white', 'Ultramarine'], ...more });
 
     it('paints from light to dark, by the numbers in the key', () => {
@@ -55,6 +55,14 @@ describe('buildProjectPlan', () => {
       expect(steps[3].detail).toContain('numbers 1 to 6');
       expect(steps[4].detail).toContain('numbers 7 to 11');
       expect(steps[5].detail).toContain('numbers 12 to 16');
+    });
+
+    it('gives steps that fit a template printed on one page', () => {
+      const [first, second, ...rest] = numbered(16, { onePage: true }).steps;
+      expect(first.title).toBe('Print the page');
+      expect(second.detail).toContain('smaller than your canvas');
+      expect(`${first.detail} ${second.detail}`).not.toMatch(/100%|2-inch|tape|sheets/);
+      expect(rest).toEqual(numbered(16).steps.slice(2));
     });
 
     it('has only the painting steps it needs', () => {

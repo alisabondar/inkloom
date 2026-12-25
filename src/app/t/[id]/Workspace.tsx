@@ -334,9 +334,10 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
     || settings.valueSteps !== activePreset.valueSteps
     || (usesPaints && settings.paletteSize !== activePreset.paletteSize);
   const presetLabel = isNumbered ? AREA_LEVELS[difficulty] : PRESETS.find((p) => p.id === difficulty)?.label ?? difficulty;
+  const isRealSize = printing === 'real';
   const plan = useMemo(
-    () => buildProjectPlan({ medium: template.medium, palette, valueSteps: settings.valueSteps, difficulty, regions: areas ? areas.areas.length : result?.regions, size: settings.size, tubes: key.tubes.map((tube) => tube.name) }),
-    [template.medium, palette, settings.valueSteps, difficulty, areas, result?.regions, settings.size, key.tubes],
+    () => buildProjectPlan({ medium: template.medium, palette, valueSteps: settings.valueSteps, difficulty, regions: areas ? areas.areas.length : result?.regions, size: settings.size, tubes: key.tubes.map((tube) => tube.name), onePage: isNumbered && !isRealSize }),
+    [template.medium, palette, settings.valueSteps, difficulty, areas, result?.regions, settings.size, key.tubes, isNumbered, isRealSize],
   );
 
   const numbersThumb = useMemo(() => (areas ? closeUp(areas, 'outlines') || undefined : undefined), [areas]);
@@ -347,7 +348,6 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   // Keep flattened copies ready for the print pack: the whole page, and at real size the shading
   // and color on their own, since the lines and grid are drawn as shapes there.
   const { layers, gridSize, size } = settings;
-  const isRealSize = printing === 'real';
   const printRequest = useMemo(
     () => ({ layerData, layers, gridSize, underlay: isRealSize && (layers.values || layers.color) }),
     [layerData, layers, gridSize, isRealSize],
@@ -387,7 +387,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
     numbers: isRealSize ? printNumbers : [page.numbers],
     onePage: !isRealSize,
   } : undefined), [areas, page, busy, isRealSize, size, printNumbers, printGrid]);
-  const numberKey = useMemo((): NumberKey | undefined => (areas ? { ...key, areas: areas.areas.length, size } : undefined), [areas, key, size]);
+  const numberKey = useMemo((): NumberKey | undefined => (areas ? { ...key, areas: areas.areas.length, size, onePage: !isRealSize } : undefined), [areas, key, size, isRealSize]);
   const realSize = useMemo((): RealSize | undefined => (isRealSize && source ? {
     picture: { width: source.raster.width, height: source.raster.height },
     size,
@@ -659,6 +659,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
         plan={plan}
         realSize={isNumbered ? numberedPrint : realSize}
         numberKey={numberKey}
+        notReady={isNumbered && !numberedPrint ? loadError ?? 'The numbers are still being drawn. Wait a moment, then print again.' : undefined}
       />
     </div>
   );
