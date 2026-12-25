@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Difficulty } from '@/lib/processing';
 import { LEVELS, numberPicture } from '..';
 import { mixKey, TUBES, tubesToBuy } from '../mixes';
-import { PICTURES, readPicture } from './picture';
+import { PICTURE_TIMEOUT, PICTURES, readPicture } from './picture';
 
 type Rgb = [number, number, number];
 const tube = (name: string) => TUBES.find((t) => t.name === name)!.rgb;
@@ -39,7 +39,7 @@ describe('mixKey', () => {
       expect(mix.text).not.toContain('adjust by eye');
       expect(mix.tubes.length).toBeLessThanOrEqual(3);
     }
-  });
+  }, PICTURE_TIMEOUT);
 });
 
 describe('tubesToBuy', () => {

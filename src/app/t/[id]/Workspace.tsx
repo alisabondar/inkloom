@@ -12,7 +12,7 @@ import { formatSize, SIZES } from '@/lib/sizes';
 import { copyText, shoppingListText, shoppingPalette, type ShoppingColor } from '@/lib/shopping';
 import { COLOR_OPTIONS, LEVELS, MOSTLY_ONE_COLOR, SMALLEST_AREAS } from '@/lib/paintByNumber';
 import { mixKey, tubesToBuy } from '@/lib/paintByNumber/mixes';
-import { NUMBER_POINTS } from '@/lib/paintByNumber/numbers';
+import { NUMBER_POINTS, onePage, sheetNumbers } from '@/lib/paintByNumber/numbers';
 import type { TemplateCard } from '@/lib/db/queries';
 import type { WorkspaceLayer } from '@/lib/db/types';
 import type { ActionState } from '@/lib/validation';
@@ -20,7 +20,7 @@ import { deleteTemplateAction, setVisibilityAction, updateWorkspaceSettingsActio
 import { NumberedPaints } from './NumberedPaints';
 import { NumberedSheet } from './NumberedSheet';
 import { closeUp, drawNumbered } from './numberedArt';
-import { PrintPack, type RealSize } from './PrintPack';
+import { PrintPack, type NumberKey, type RealSize } from './PrintPack';
 import { processAll, type ProcessParams, type ProcessResult, type WorkerRequest, type WorkerResponse } from './processing';
 import { useNumberedPicture } from './useNumberedPicture';
 import styles from './Workspace.module.css';
@@ -30,6 +30,8 @@ const SAVE_DELAY = 800;
 const PROCESS_DELAY = 120;
 /** A numbered PNG is drawn this much larger than the picture, so its numbers are readable. */
 const PNG_SCALE = 3;
+/** Printed numbers smaller than this are hard to read. */
+const READABLE_POINTS = 5;
 const VIEWS = [{ id: 'sheet', label: 'Sheet' }, { id: 'plan', label: 'Plan' }];
 const SINGLE_TOOL_MEDIUMS = ['pencil', 'tattoo'];
 // Iron-on pens and some stencils leave a mirror image, so the print has to start out flipped.
@@ -220,7 +222,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const [isPublic, setIsPublic] = useState(template.is_public);
   const [view, setView] = useState('sheet');
   const [fineTune, setFineTune] = useState(false);
-  const [printing, setPrinting] = useState<'page' | 'real'>('page');
+  const [printing, setPrinting] = useState<'page' | 'real'>(template.medium === 'paint-by-number' ? 'real' : 'page');
   const [mirrored, setMirrored] = useState(false);
   // The flattened pictures for the print pack, and which request they were drawn for.
   const [flattened, setFlattened] = useState<{ request: object; page: string; underlay: string } | null>(null);
@@ -365,27 +367,49 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const underlayUrl = flattened?.underlay ?? '';
   const canMirror = TRANSFER_MEDIUMS.includes(template.medium);
   const tracedLines = useMemo(() => (isRealSize && layers.lines && result ? traceLines(result.lines) : []), [isRealSize, layers.lines, result]);
+  // Paint by number always prints its outlines and numbers, whichever layers are on, so a print can't
+  // come out blank or colored in. It's drawn as shapes on one page too, to keep small numbers sharp.
+  const page = useMemo(() => (areas ? onePage(areas) : null), [areas]);
+  const printsTiny = !isRealSize && page !== null && page.smallest < READABLE_POINTS;
+  const printGrid = layers.grid ? gridSize : 0;
+  const printNumbers = useMemo(
+    () => (areas && !busy && isRealSize ? sheetLayout(areas, size).sheets.map((sheet) => sheetNumbers(areas, sheet, size)) : []),
+    [areas, busy, isRealSize, size],
+  );
+  const numberedPrint = useMemo((): RealSize | undefined => (areas && page && !busy ? {
+    picture: { width: areas.width, height: areas.height },
+    size: isRealSize ? size : page.size,
+    lines: areas.borders,
+    underlayUrl: '',
+    gridSize: printGrid,
+    mirrored: false,
+    hoop: false,
+    numbers: isRealSize ? printNumbers : [page.numbers],
+    onePage: !isRealSize,
+  } : undefined), [areas, page, busy, isRealSize, size, printNumbers, printGrid]);
+  const numberKey = useMemo((): NumberKey | undefined => (areas ? { ...key, areas: areas.areas.length, size } : undefined), [areas, key, size]);
   const realSize = useMemo((): RealSize | undefined => (isRealSize && source ? {
     picture: { width: source.raster.width, height: source.raster.height },
     size,
     lines: tracedLines,
     underlayUrl,
-    gridSize: layers.grid ? gridSize : 0,
+    gridSize: printGrid,
     mirrored: canMirror && mirrored,
     hoop: template.medium === 'embroidery',
-  } : undefined), [isRealSize, source, size, tracedLines, underlayUrl, layers.grid, gridSize, canMirror, mirrored, template.medium]);
-  const sheetCount = source ? sheetLayout(source.raster, size).sheets.length : 0;
+  } : undefined), [isRealSize, source, size, tracedLines, underlayUrl, printGrid, canMirror, mirrored, template.medium]);
+  const pictureSize = areas ?? source?.raster;
+  const sheetCount = pictureSize ? sheetLayout(pictureSize, size).sheets.length : 0;
   const realSizeHint = sheetCount ? `${size}″ · ${sheetCount} ${sheetCount === 1 ? 'sheet' : 'sheets'}` : 'true inches';
 
   const canDownload = isNumbered ? Boolean(areas) && !busy : Boolean(layerData);
   const downloadPng = async () => {
-    const url = areas && source
+    const url = areas
       ? await drawNumbered(areas, {
         scale: PNG_SCALE,
         maxFont: ((NUMBER_POINTS.max / 72) * Math.max(areas.width, areas.height)) / size,
         numbers: layers.numbers,
-        pictures: [...(layers.color ? [source.url] : []), ...(layers.values ? [numbered.paintedUrl] : [])],
-        grid: layers.grid ? gridSize : 0,
+        pictures: [...(layers.color && source ? [source.url] : []), ...(layers.values ? [numbered.paintedUrl] : [])],
+        grid: printGrid,
       })
       : layerData && await composite(layerData, settings.layers, settings.gridSize, { paper: true });
     if (!url) return;
@@ -589,6 +613,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
                 <p className={styles.mirror}><Chip active={mirrored} onClick={() => setMirrored((on) => !on)}>Mirror for transfer</Chip></p>
               )}
               {isRealSize && <p className={styles.printNote}>When you print, choose 100% or “Actual size” and keep the default margins.</p>}
+              {printsTiny && <p className={styles.printNote}>The numbers will be very small on one page. Real size is easier to paint from.</p>}
             </div>
             <div className={styles.exports}>
               <Button onClick={downloadPng} disabled={!canDownload}>Download PNG</Button>
@@ -627,12 +652,13 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
       <PrintPack
         title={template.title}
         mediumLabel={mediumLabel}
-        imageUrl={flattened?.page ?? ''}
+        imageUrl={isNumbered ? numbered.paintedUrl : flattened?.page ?? ''}
         palette={palette}
         fabric={fabric}
         valueSteps={settings.valueSteps}
         plan={plan}
-        realSize={realSize}
+        realSize={isNumbered ? numberedPrint : realSize}
+        numberKey={numberKey}
       />
     </div>
   );

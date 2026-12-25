@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Difficulty } from '@/lib/processing';
 import { LEVELS, MIN_AREA_PIXELS, numberPicture } from '..';
-import { drawPicture, PICTURES, readPicture } from './picture';
+import { drawPicture, PICTURE_TIMEOUT, PICTURES, readPicture } from './picture';
 
 const balanced = { ...LEVELS.intermediate, size: 16 };
 const levels: Difficulty[] = ['beginner', 'intermediate', 'advanced'];
@@ -37,15 +37,19 @@ describe('numberPicture', () => {
     expect(numberPicture(strip, balanced).areas).toHaveLength(1);
   });
 
-  it('gives the same result twice, and more areas for more detail or a bigger canvas', async () => {
+  it('gives the same result twice', async () => {
+    const lemons = await readPicture('lemons');
+    expect(numberPicture(lemons, balanced)).toEqual(numberPicture(lemons, balanced));
+  }, PICTURE_TIMEOUT);
+
+  it('has more areas for more detail, or on a bigger canvas', async () => {
     const lemons = await readPicture('lemons');
     const count = (level: Difficulty, size: number) => numberPicture(lemons, { ...LEVELS[level], size }).areas.length;
-    const first = numberPicture(lemons, balanced);
-    expect(numberPicture(lemons, balanced)).toEqual(first);
-    expect(count('beginner', 16)).toBeLessThan(first.areas.length);
-    expect(count('advanced', 16)).toBeGreaterThan(first.areas.length);
-    expect(count('intermediate', 24)).toBeGreaterThan(count('intermediate', 12));
-  });
+    const middle = count('intermediate', 16);
+    expect(count('beginner', 16)).toBeLessThan(middle);
+    expect(count('advanced', 16)).toBeGreaterThan(middle);
+    expect(count('intermediate', 24)).toBeGreaterThan(middle);
+  }, PICTURE_TIMEOUT);
 
   it.each(PICTURES.flatMap((name) => levels.map((level) => ({ name, level }))))('splits $name at the $level level into areas you can paint', async ({ name, level }) => {
     const settings = LEVELS[level];
@@ -62,5 +66,5 @@ describe('numberPicture', () => {
     // A pixel of the finished look has its area's color.
     const { x, y, number } = result.areas[0];
     expect([...result.painted.data.slice((y * result.width + x) * 4, (y * result.width + x) * 4 + 3)]).toEqual(result.colors[number - 1].rgb);
-  });
+  }, PICTURE_TIMEOUT);
 });

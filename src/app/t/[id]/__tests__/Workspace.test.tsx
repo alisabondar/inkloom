@@ -14,6 +14,8 @@ vi.mock('@/app/actions/auth', () => ({ signOutAction: vi.fn() }));
 
 const useNumberedPicture = vi.hoisted(() => vi.fn());
 vi.mock('../useNumberedPicture', () => ({ useNumberedPicture }));
+const drawNumbered = vi.hoisted(() => vi.fn(async (_picture: unknown, _options: Record<string, unknown>) => ''));
+vi.mock('../numberedArt', async (original) => ({ ...(await original<object>()), drawNumbered }));
 const NOTHING_DRAWN = { picture: null, paintedUrl: '', busy: false, failed: false, levels: {} };
 
 import { Workspace, initialSettings } from '../Workspace';
@@ -311,7 +313,7 @@ describe('Workspace, paint by number', () => {
     expect(key).toHaveLength(16);
     expect(key[0]).toHaveTextContent(/^1Titanium white.*6%$/);
     expect(screen.getByText(/^16 colors · \d+ tubes$/)).toBeInTheDocument();
-    expect(screen.getByText(/Mixes are a starting point/)).toBeVisible();
+    expect(within(screen.getByRole('complementary', { name: 'Layers and palette' })).getByText(/Mixes are a starting point/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /copy shopping list/i }));
     await act(async () => undefined);
     const [list] = writeText.mock.calls[0] as unknown as [string];
@@ -354,5 +356,54 @@ describe('Workspace, paint by number', () => {
     expect(screen.getByRole('button', { name: 'Print pack' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Download PNG' })).toBeDisabled();
     expect(screen.getByText('redrawing…')).toBeInTheDocument();
+  });
+
+  describe('printing', () => {
+    const layersOn = () => screen.getAllByTestId('sheet').map((sheet) => sheet.innerHTML);
+
+    it('starts at real size, with a note if one page would make the numbers tiny', () => {
+      const small = { ...picture, areas: picture.areas.map((area) => ({ ...area, room: 4 })) };
+      useNumberedPicture.mockReturnValue({ ...drawn, picture: small });
+      const { unmount } = render(<Workspace template={numbered} isOwner />);
+      const note = () => screen.queryByText('The numbers will be very small on one page. Real size is easier to paint from.');
+      expect(screen.getByRole('radio', { name: /real size/i })).toBeChecked();
+      expect(note()).toBeNull();
+      fireEvent.click(screen.getByRole('radio', { name: /one page/i }));
+      expect(note()).toBeVisible();
+      unmount();
+      useNumberedPicture.mockReturnValue(drawn);
+      render(<Workspace template={numbered} isOwner />);
+      fireEvent.click(screen.getByRole('radio', { name: /one page/i }));
+      expect(note()).toBeNull();
+    });
+
+    it('prints the same sheets whichever layers are on, plus the grid if it is', () => {
+      render(<Workspace template={numbered} isOwner />);
+      const before = layersOn();
+      expect(before).toHaveLength(6);
+      expect(before.join('')).toContain('<text');
+      fireEvent.click(layer('Numbers'));
+      fireEvent.click(layer('Finished look'));
+      expect(layersOn()).toEqual(before);
+      expect(document.querySelectorAll('[data-testid=sheet] line')).toHaveLength(0);
+      fireEvent.click(layer('Grid'));
+      expect(document.querySelectorAll('[data-testid=sheet] line').length).toBeGreaterThan(0);
+    });
+
+    it('prints the key first, with the numbers and mixes on screen', () => {
+      render(<Workspace template={numbered} isOwner />);
+      const mixes = (rows: Element[]) => rows.map((row) => row.textContent);
+      const onScreen = within(screen.getByRole('list', { name: 'Paint key' })).getAllByRole('listitem');
+      expect(mixes([...screen.getByTestId('number-key').querySelectorAll('tbody tr')])).toEqual(mixes(onScreen));
+    });
+
+    it('downloads the layers that are on, at three times the size', async () => {
+      render(<Workspace template={numbered} isOwner />);
+      fireEvent.click(layer('Numbers'));
+      fireEvent.click(layer('Finished look'));
+      fireEvent.click(screen.getByRole('button', { name: 'Download PNG' }));
+      await act(async () => undefined);
+      expect(drawNumbered).toHaveBeenCalledWith(picture, { scale: 3, maxFont: 8, numbers: false, pictures: ['data:image/png;base64,painted'], grid: 0 });
+    });
   });
 });

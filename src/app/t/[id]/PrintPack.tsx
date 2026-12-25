@@ -1,12 +1,17 @@
 import { memo } from 'react';
 import { formatMinutes, type ProjectPlan } from '@/lib/plan';
+import { AMOUNTS_NOTE, MIX_NOTE } from '@/lib/paintByNumber/mixes';
+import type { PlacedNumber } from '@/lib/paintByNumber/numbers';
 import type { TracedLine } from '@/lib/processing';
 import { SHEET, sheetLayout, type Sheet, type SheetLayout } from '@/lib/sheets';
-import type { ShoppingColor } from '@/lib/shopping';
+import type { ShoppingColor, ShoppingItem } from '@/lib/shopping';
+import { shareLabel, type KeyColor } from './NumberedPaints';
+import { NumberLabels } from './NumberedSheet';
 import styles from './PrintPack.module.css';
 
 const RULER_INCHES = 2;
 const LINE_INCHES = 0.4 / 25.4; // 0.4 mm
+const NUMBERED_LINE_INCHES = 0.3 / 25.4; // thinner, so paint covers it
 /** On a small design, 0.4 mm lines would run together, so they're never wider than this. */
 const LINE_MAX_PIXELS = 2;
 
@@ -25,6 +30,19 @@ export interface RealSize {
   mirrored: boolean;
   /** Draw the edge of an embroidery hoop, whose diameter is the finished size. */
   hoop: boolean;
+  /** Paint by number only: the numbers on each sheet, in the order of the sheets. */
+  numbers?: PlacedNumber[][];
+  /** The size was chosen to fit one sheet, so there's nothing to measure. */
+  onePage?: boolean;
+}
+
+/** What the paint-by-number key page needs. */
+export interface NumberKey {
+  colors: KeyColor[];
+  tubes: ShoppingItem[];
+  areas: number;
+  /** Finished length of the longest side, in inches. */
+  size: number;
 }
 
 const round = (value: number, places = 2) => Number(value.toFixed(places));
@@ -32,9 +50,9 @@ const inches = (value: number) => `${value}in`;
 
 /** One sheet's part of the artwork, at true size. */
 function SheetArt({ sheet, layout, realSize }: { sheet: Sheet; layout: SheetLayout; realSize: RealSize }) {
-  const { picture, lines, underlayUrl, gridSize, mirrored, hoop } = realSize;
+  const { picture, lines, underlayUrl, gridSize, mirrored, hoop, numbers } = realSize;
   const pixels = picture.width / layout.width; // per inch
-  const lineWidth = Math.min(LINE_INCHES * pixels, LINE_MAX_PIXELS);
+  const lineWidth = Math.min((numbers ? NUMBERED_LINE_INCHES : LINE_INCHES) * pixels, LINE_MAX_PIXELS);
   const view = { x: sheet.x * pixels, y: sheet.y * pixels, width: sheet.width * pixels, height: sheet.height * pixels };
   // The part of the unflipped picture this sheet shows.
   const left = mirrored ? picture.width - view.x - view.width : view.x;
@@ -52,7 +70,8 @@ function SheetArt({ sheet, layout, realSize }: { sheet: Sheet; layout: SheetLayo
     >
       <g transform={mirrored ? `translate(${picture.width} 0) scale(-1 1)` : undefined}>
         {underlayUrl && <image href={underlayUrl} width={picture.width} height={picture.height} />}
-        {visible.length > 0 && <path className={styles.artLine} d={visible.map((line) => line.d).join('')} strokeWidth={round(lineWidth)} />}
+        {visible.length > 0 && <path className={numbers ? styles.artBorder : styles.artLine} d={visible.map((line) => line.d).join('')} strokeWidth={round(lineWidth)} />}
+        {numbers && <g className={styles.artNumbers}><NumberLabels numbers={numbers[sheet.number - 1] ?? []} /></g>}
         {gridLines.map((at) => <line key={`x${at}`} className={styles.artGrid} x1={at * picture.width} x2={at * picture.width} y1={0} y2={picture.height} strokeWidth={round(lineWidth)} />)}
         {gridLines.map((at) => <line key={`y${at}`} className={styles.artGrid} x1={0} x2={picture.width} y1={at * picture.height} y2={at * picture.height} strokeWidth={round(lineWidth)} />)}
         {hoop && (
@@ -121,11 +140,55 @@ function RealSizePages({ title, mediumLabel, imageUrl, realSize }: { title: stri
             {sheet.column < columns && <i data-testid="next-right" className={styles.nextRight} style={{ left: nextColumn }} />}
             {sheet.row < rows && <i data-testid="next-below" className={styles.nextBelow} style={{ top: nextRow }} />}
           </div>
-          <div className={styles.ruler} data-testid="ruler" style={{ width: inches(RULER_INCHES) }} />
-          <p className={styles.rulerNote}>{RULER_INCHES} inches (5.1 cm) when printed at 100%</p>
+          {!realSize.onePage && (
+            <>
+              <div className={styles.ruler} data-testid="ruler" style={{ width: inches(RULER_INCHES) }} />
+              <p className={styles.rulerNote}>{RULER_INCHES} inches (5.1 cm) when printed at 100%</p>
+            </>
+          )}
         </section>
       ))}
     </>
+  );
+}
+
+function NumberKeyPage({ title, imageUrl, numberKey }: { title: string; imageUrl: string; numberKey: NumberKey }) {
+  const { colors, tubes, areas, size } = numberKey;
+  return (
+    <section className={styles.printPage} data-testid="number-key">
+      <h1>{title}</h1>
+      <p>Paint key · {colors.length} colors · {areas} areas · {size}″ canvas · Inkloom</p>
+      <div className={styles.keyTop}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {imageUrl && <img src={imageUrl} alt="" className={styles.keyImage} />}
+        <div>
+          <h2>Tubes to buy</h2>
+          <ul>{tubes.map(({ name, code }) => <li key={name}>☐ {name}{code ? ` (${code})` : ''}</li>)}</ul>
+        </div>
+      </div>
+      <table className={styles.legend}>
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col"><span className={styles.srOnly}>Swatch</span></th>
+            <th scope="col">Mix</th>
+            <th scope="col" className={styles.num}>Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {colors.map(({ number, hex, name, share }) => (
+            <tr key={number}>
+              <td className={styles.num}>{number}</td>
+              <td className={styles.legendSwatchCell}><span className={styles.legendSwatch} style={{ background: hex }} /></td>
+              <td>{name}</td>
+              <td className={styles.num}>{shareLabel(share)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>{AMOUNTS_NOTE}</p>
+      <p>{MIX_NOTE}</p>
+    </section>
   );
 }
 
@@ -147,12 +210,15 @@ export const PrintPack = memo(function PrintPack(props: {
   plan: ProjectPlan;
   /** Leave out to print the template on one page. */
   realSize?: RealSize;
+  /** Paint by number only: prints this key first, instead of the palette and value scale. */
+  numberKey?: NumberKey;
 }) {
-  const { title, mediumLabel, imageUrl, palette, fabric, valueSteps, plan, realSize } = props;
+  const { title, mediumLabel, imageUrl, palette, fabric, valueSteps, plan, realSize, numberKey } = props;
   // Thread palettes print as a floss legend: DMC numbers in their own aligned column.
   const threads = palette.some((c) => c.code?.startsWith('DMC '));
   return (
     <div className={styles.print} aria-hidden="true">
+      {numberKey && <NumberKeyPage title={title} imageUrl={imageUrl} numberKey={numberKey} />}
       {realSize ? <RealSizePages title={title} mediumLabel={mediumLabel} imageUrl={imageUrl} realSize={realSize} /> : (
         <section className={styles.printPage}>
           <h1>{title}</h1>
@@ -161,35 +227,37 @@ export const PrintPack = memo(function PrintPack(props: {
           {imageUrl && <img src={imageUrl} alt={`${title} template`} className={styles.printImage} />}
         </section>
       )}
-      <section className={styles.printPage}>
-        <h2>{threads ? 'Floss legend' : 'Palette'}</h2>
-        <table className={styles.legend}>
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              <th scope="col"><span className={styles.srOnly}>Swatch</span></th>
-              <th scope="col">{threads ? 'DMC' : 'Color'}</th>
-              <th scope="col">{threads ? 'Name' : 'Pigment'}</th>
-              <th scope="col" className={styles.num}>Share</th>
-            </tr>
-          </thead>
-          <tbody>
-            {palette.map((c, i) => (
-              <tr key={c.hex + i}>
-                <td className={styles.num}>{i + 1}</td>
-                <td className={styles.legendSwatchCell}><span className={styles.legendSwatch} style={{ background: c.hex }} /></td>
-                <td className={styles.legendCode}>{threads ? c.code?.replace(/^DMC /, '') : c.name}</td>
-                <td>{threads ? c.name.slice((c.code?.length ?? -1) + 1) : c.code ?? 'mix'}{c === fabric ? <em> (fabric)</em> : null}</td>
-                <td className={styles.num}>{Math.round(c.share * 100)}%</td>
+      {!numberKey && (
+        <section className={styles.printPage}>
+          <h2>{threads ? 'Floss legend' : 'Palette'}</h2>
+          <table className={styles.legend}>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col"><span className={styles.srOnly}>Swatch</span></th>
+                <th scope="col">{threads ? 'DMC' : 'Color'}</th>
+                <th scope="col">{threads ? 'Name' : 'Pigment'}</th>
+                <th scope="col" className={styles.num}>Share</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <h2>Value scale</h2>
-        <div className={styles.printScale}>
-          {valueScale(valueSteps).map((c, i) => <span key={i} style={{ background: c }}>{i + 1}</span>)}
-        </div>
-      </section>
+            </thead>
+            <tbody>
+              {palette.map((c, i) => (
+                <tr key={c.hex + i}>
+                  <td className={styles.num}>{i + 1}</td>
+                  <td className={styles.legendSwatchCell}><span className={styles.legendSwatch} style={{ background: c.hex }} /></td>
+                  <td className={styles.legendCode}>{threads ? c.code?.replace(/^DMC /, '') : c.name}</td>
+                  <td>{threads ? c.name.slice((c.code?.length ?? -1) + 1) : c.code ?? 'mix'}{c === fabric ? <em> (fabric)</em> : null}</td>
+                  <td className={styles.num}>{Math.round(c.share * 100)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h2>Value scale</h2>
+          <div className={styles.printScale}>
+            {valueScale(valueSteps).map((c, i) => <span key={i} style={{ background: c }}>{i + 1}</span>)}
+          </div>
+        </section>
+      )}
       <section className={styles.printPage}>
         <h2>Project plan</h2>
         <h3>Materials</h3>

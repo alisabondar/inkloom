@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import { AMOUNTS_NOTE, MIX_NOTE } from '@/lib/paintByNumber/mixes';
+import type { KeyColor } from '../NumberedPaints';
 import { PrintPack, type RealSize } from '../PrintPack';
 
 /** jsdom reports inches in CSS pixels. */
@@ -100,5 +102,66 @@ describe('PrintPack', () => {
     const rulers = screen.queryAllByTestId('ruler');
     expect(rulers).toHaveLength(4);
     for (const ruler of rulers) expect(ruler).toHaveStyle({ width: `${2 * CSS_INCH}px` });
+  });
+});
+
+describe('PrintPack, paint by number', () => {
+  const colors: KeyColor[] = [
+    { number: 1, hex: '#f0f0e8', rgb: [240, 240, 232], share: 0.6, name: 'Titanium white' },
+    { number: 2, hex: '#223366', rgb: [34, 51, 102], share: 0.396, name: 'Ultramarine + a touch of burnt umber' },
+    { number: 3, hex: '#201510', rgb: [32, 21, 16], share: 0.004, name: 'Burnt umber' },
+  ];
+  const numberKey = { colors, tubes: [{ name: 'Titanium white', code: 'PW6' }, { name: 'Ultramarine', code: 'PB29' }, { name: 'Burnt umber', code: 'PBr7' }], areas: 188, size: 16 };
+  const at = (number: number, x: number, y: number) => ({ number, x, y, fontSize: 9 });
+
+  function renderNumbered(realSize: Partial<RealSize> = {}) {
+    const { container } = render(
+      <PrintPack
+        title="Lemons" mediumLabel="Paint by number" imageUrl="data:image/png;base64,finished" palette={[]} valueSteps={5}
+        plan={{ materials: [], steps: [], totalMinutes: 60 }} numberKey={numberKey}
+        realSize={{ ...base, numbers: [[at(1, 100, 100)], [at(2, 700, 100)], [], [at(3, 700, 900), at(1, 650, 800)]], ...realSize }}
+      />,
+    );
+    return [...container.querySelectorAll('section')];
+  }
+
+  it('prints the key, the map, the sheets and then the plan', () => {
+    const pages = renderNumbered();
+    expect(pages.map((page) => page.dataset.testid ?? page.querySelector('h2')?.textContent)).toEqual([
+      'number-key', 'sheet-map', 'sheet', 'sheet', 'sheet', 'sheet', 'Project plan',
+    ]);
+    expect(screen.queryByText('Value scale')).toBeNull();
+    expect(screen.getByTestId('sheet-map').querySelector('img')).toHaveAttribute('src', 'data:image/png;base64,finished');
+  });
+
+  it('keys every number to its color and mix, then lists the tubes', () => {
+    const [page] = renderNumbered();
+    expect(page).toHaveTextContent('3 colors · 188 areas · 16″ canvas');
+    const rows = [...page.querySelectorAll('tbody tr')];
+    expect(rows.map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent))).toEqual([
+      ['1', '', 'Titanium white', '60%'],
+      ['2', '', 'Ultramarine + a touch of burnt umber', '40%'],
+      ['3', '', 'Burnt umber', '<1%'],
+    ]);
+    expect(page).toHaveTextContent(AMOUNTS_NOTE);
+    expect(page).toHaveTextContent(MIX_NOTE);
+    expect([...page.querySelectorAll('li')].map((item) => item.textContent)).toEqual(['☐ Titanium white (PW6)', '☐ Ultramarine (PB29)', '☐ Burnt umber (PBr7)']);
+  });
+
+  it('gives each sheet its own numbers, and thinner lines', () => {
+    renderNumbered();
+    const sheets = screen.getAllByTestId('sheet');
+    expect(sheets.map((sheet) => [...sheet.querySelectorAll('text')].map((text) => text.textContent))).toEqual([['1'], ['2'], [], ['3', '1']]);
+    // 0.3 mm at 1024 pixels over 12 inches. Other mediums print 0.4 mm.
+    expect(sheets[0].querySelector('path')).toHaveAttribute('stroke-width', '1.01');
+  });
+
+  it('fits one page without a map or a ruler, since it isn’t true size', () => {
+    renderNumbered({ size: 7, onePage: true, numbers: [[at(1, 100, 100)]] });
+    const sheets = screen.getAllByTestId('sheet');
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0].querySelectorAll('text')).toHaveLength(1);
+    expect(screen.queryByTestId('sheet-map')).toBeNull();
+    expect(screen.queryByTestId('ruler')).toBeNull();
   });
 });

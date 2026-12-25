@@ -1,4 +1,4 @@
-import type { Sheet } from '@/lib/sheets';
+import { SHEET, type Sheet } from '@/lib/sheets';
 import type { NumberedPicture } from '.';
 import { findAreas } from './areas';
 
@@ -57,4 +57,13 @@ export function sheetNumbers(picture: NumberedPicture, sheet: Sheet, size: numbe
     const fitted = fitNumber(area.number, part.room, max);
     return fitted < NUMBER_POINTS.min * pixelsPerPoint ? [] : [{ number: area.number, x: part.x + left + 0.5, y: part.y + top + 0.5, fontSize: fitted }];
   });
+}
+
+/** Fits the whole picture on one sheet. `size` is its longest side in inches, and `smallest` is its smallest number in points. */
+export function onePage(picture: NumberedPicture): { size: number; numbers: PlacedNumber[]; smallest: number } {
+  const pixelsPerInch = Math.max(picture.width / SHEET.width, picture.height / SHEET.height);
+  const pixelsPerPoint = pixelsPerInch / 72;
+  const numbers = placeNumbers(picture, NUMBER_POINTS.max * pixelsPerPoint);
+  const smallest = numbers.reduce((least, { fontSize }) => Math.min(least, fontSize), NUMBER_POINTS.max * pixelsPerPoint) / pixelsPerPoint;
+  return { size: Math.max(picture.width, picture.height) / pixelsPerInch, numbers, smallest };
 }

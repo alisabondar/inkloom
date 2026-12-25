@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { sheetLayout } from '@/lib/sheets';
-import { LEVELS, numberPicture } from '..';
-import { fitNumber, NUMBER_POINTS, placeNumbers, sheetNumbers, type PlacedNumber } from '../numbers';
-import { drawPicture, readPicture } from './picture';
+import { LEVELS, numberPicture, type NumberedPicture } from '..';
+import { onePage, fitNumber, NUMBER_POINTS, placeNumbers, sheetNumbers, type PlacedNumber } from '../numbers';
+import { drawPicture, PICTURE_TIMEOUT, readPicture } from './picture';
 
 const SIZE = 16;
 const INCH = 1024 / SIZE; // pixels
@@ -29,21 +29,16 @@ describe('fitNumber', () => {
 });
 
 describe('placeNumbers', () => {
-  it('puts one number in every area, at 5.5 to 9 points', async () => {
-    const lemons = await readPicture('lemons');
-    for (const level of Object.values(LEVELS)) {
-      for (const size of [12, 16, 24]) {
-        const picture = numberPicture(lemons, { ...level, size });
-        const points = 1024 / size / 72;
-        const numbers = placeNumbers(picture, NUMBER_POINTS.max * points);
-        expect(numbers.map((n) => n.number)).toEqual(picture.areas.map((area) => area.number));
-        for (const { fontSize } of numbers) {
-          expect(fontSize / points).toBeGreaterThanOrEqual(NUMBER_POINTS.min);
-          expect(fontSize / points).toBeLessThanOrEqual(NUMBER_POINTS.max);
-        }
-      }
+  it.each(Object.entries(LEVELS).flatMap(([level, areas]) => [12, 16, 24].map((size) => ({ level, areas, size }))))('puts one number in every area, at 5.5 to 9 points ($level, $size inches)', async ({ areas, size }) => {
+    const picture = numberPicture(await readPicture('lemons'), { ...areas, size });
+    const points = 1024 / size / 72;
+    const numbers = placeNumbers(picture, NUMBER_POINTS.max * points);
+    expect(numbers.map((n) => n.number)).toEqual(picture.areas.map((area) => area.number));
+    for (const { fontSize } of numbers) {
+      expect(fontSize / points).toBeGreaterThanOrEqual(NUMBER_POINTS.min);
+      expect(fontSize / points).toBeLessThanOrEqual(NUMBER_POINTS.max);
     }
-  });
+  }, PICTURE_TIMEOUT);
 });
 
 describe('sheetNumbers', () => {
@@ -74,5 +69,24 @@ describe('sheetNumbers', () => {
     expect(kept).toMatchObject({ x: 5 * INCH + 0.5, y: 300.5 });
     const [moved] = sheetNumbers(at(6.98), layout.sheets[0], SIZE);
     expect(box(moved).right).toBeLessThan(6.9 * INCH);
+  });
+});
+
+describe('onePage', () => {
+  const picture = (width: number, height: number, rooms: number[]) => ({
+    width, height, areas: rooms.map((room) => ({ number: 1, pixels: 1, x: 5, y: 5, room })),
+  }) as unknown as NumberedPicture;
+
+  it('fits the picture in the space on one sheet', () => {
+    expect(onePage(picture(1000, 1000, [])).size).toBeCloseTo(7);
+    expect(onePage(picture(500, 1000, [])).size).toBeCloseTo(9);
+    expect(onePage(picture(1000, 500, [])).size).toBeCloseTo(7);
+  });
+
+  it('prints numbers up to 9 points, and says how small the smallest is', () => {
+    const roomy = onePage(picture(1000, 1000, [500, 400]));
+    expect(roomy.smallest).toBeCloseTo(9);
+    expect(roomy.numbers[0].fontSize).toBeCloseTo((9 / 72) * (1000 / 7));
+    expect(onePage(picture(1000, 1000, [500, 5])).smallest).toBeLessThan(5);
   });
 });

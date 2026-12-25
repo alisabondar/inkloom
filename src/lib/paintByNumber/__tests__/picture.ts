@@ -2,6 +2,9 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { createRaster, type RasterImage } from '@/lib/processing';
 
+/** Splitting a full-size picture takes up to a second, and longer on a busy computer. */
+export const PICTURE_TIMEOUT = 20_000;
+
 export const PICTURES = ['lemons', 'lighthouse', 'landscape'] as const;
 
 /** A saved test picture, 1024 pixels on its longest side. */
