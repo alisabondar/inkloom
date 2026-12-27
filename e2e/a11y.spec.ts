@@ -70,3 +70,13 @@ test('a /studio jump link on a phone stops below the header', async ({ page }) =
   await expect.poll(async () => (await top('#c-stepper')).top).toBeLessThan(400);
   expect((await top('#c-stepper')).top).toBeGreaterThanOrEqual((await top('header')).bottom);
 });
+
+test('the numbers on /studio fit inside their colors', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/studio');
+    const pans = page.getByRole('img', { name: /^numbered: / }).locator('span');
+    await expect(pans).toHaveCount(6);
+    for (const box of await pans.evaluateAll((all) => all.map((pan) => pan.getBoundingClientRect().width))) expect(box).toBeGreaterThan(24);
+  }
+});
