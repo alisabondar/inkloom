@@ -25,6 +25,9 @@ class FakeWorker {
   terminate = vi.fn();
   constructor() { FakeWorker.all.push(this); }
   postMessage(request: never) { this.asked.push(request); }
+  async fail(index: number) {
+    await act(async () => { this.onmessage?.({ data: { id: this.asked[index].id, error: 'broken' } }); });
+  }
   async answer(index: number, areas: number) {
     await act(async () => { this.onmessage?.({ data: { id: this.asked[index].id, picture: picture(areas) } }); });
   }
@@ -115,7 +118,37 @@ describe('useNumberedPicture', () => {
     const { result } = renderHook(() => useNumberedPicture(null, balanced));
     await settle();
     expect(FakeWorker.all).toHaveLength(0);
-    expect(result.current).toEqual({ picture: null, paintedUrl: '', busy: false, failed: false, levels: {} });
+    expect(result.current).toEqual({ picture: null, paintedUrl: '', busy: false, failed: false, levels: {}, failedLevels: [] });
+  });
+
+  it('tries a failed picture again when it is chosen again', async () => {
+    const { result, rerender, worker } = start();
+    await settle();
+    await worker().fail(0);
+    expect(result.current).toMatchObject({ failed: true, busy: false, failedLevels: ['intermediate'] });
+    await settle();
+    await worker().answer(1, 60);
+    rerender(fewer);
+    await settle();
+    await worker().answer(2, 375);
+    rerender(balanced);
+    expect(result.current).toMatchObject({ failed: false, busy: true, failedLevels: [] });
+    await settle();
+    expect(worker().asked[3].numbers).toEqual(balanced);
+    await worker().answer(3, 188);
+    expect(result.current).toMatchObject({ failed: false, busy: false, levels: { intermediate: { areas: 188 } } });
+  });
+
+  it('asks for a failed picture only once while it stays chosen', async () => {
+    const { worker } = start();
+    await settle();
+    await worker().fail(0);
+    await settle();
+    await worker().answer(1, 60);
+    await settle();
+    await worker().answer(2, 375);
+    await settle();
+    expect(worker().asked.map((request) => request.numbers)).toEqual([balanced, fewer, more]);
   });
 
   it('draws on the page itself when the worker breaks', async () => {

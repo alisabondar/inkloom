@@ -16,7 +16,7 @@ const useNumberedPicture = vi.hoisted(() => vi.fn());
 vi.mock('../useNumberedPicture', () => ({ useNumberedPicture }));
 const drawNumbered = vi.hoisted(() => vi.fn(async (_picture: unknown, _options: Record<string, unknown>) => ''));
 vi.mock('../numberedArt', async (original) => ({ ...(await original<object>()), drawNumbered }));
-const NOTHING_DRAWN = { picture: null, paintedUrl: '', busy: false, failed: false, levels: {} };
+const NOTHING_DRAWN = { picture: null, paintedUrl: '', busy: false, failed: false, levels: {}, failedLevels: [] };
 
 import { Workspace, initialSettings } from '../Workspace';
 
@@ -257,7 +257,7 @@ describe('Workspace, paint by number', () => {
     colors, borders: [{ d: 'M0 0L9 9', left: 0, top: 0, right: 9, bottom: 9 }],
   };
   const drawn = {
-    picture, paintedUrl: 'data:image/png;base64,painted', busy: false, failed: false,
+    picture, paintedUrl: 'data:image/png;base64,painted', busy: false, failed: false, failedLevels: [],
     levels: { beginner: { areas: 60, closeUp: 'a.png' }, intermediate: { areas: 188, closeUp: 'b.png' }, advanced: { areas: 375, closeUp: 'c.png' } },
   };
   const numbered: TemplateCard = { ...template, medium: 'paint-by-number', difficulty: 'intermediate' };
@@ -283,6 +283,12 @@ describe('Workspace, paint by number', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(actions.updateWorkspaceSettingsAction).toHaveBeenCalledWith(expect.objectContaining({ paletteSize: 24, smallestArea: 0.13, difficulty: 'advanced', size: 16 }));
     vi.useRealTimers();
+  });
+
+  it('says so when a level could not be counted', () => {
+    useNumberedPicture.mockReturnValue({ ...drawn, levels: { intermediate: { areas: 188, closeUp: '' } }, failedLevels: ['beginner'] });
+    render(<Workspace template={numbered} isOwner />);
+    expect(detail().getAllByRole('button').map((button) => button.textContent)).toEqual(['Fewer areascouldn’t count', '✓Balanced188 areas', 'More areascounting…']);
   });
 
   it('fine-tunes colors, smallest area and grid, and says when that makes it custom', () => {

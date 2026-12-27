@@ -113,6 +113,13 @@ export function useNumberedPicture(source: RasterImage | null, { paletteSize, sm
   const find = (wanted: string) => drawn.find((entry) => entry.key === wanted);
   if (find(key) && shownKey !== key) setShownKey(key);
 
+  // Choosing settings that failed before tries them again.
+  const [chosenKey, setChosenKey] = useState(key);
+  if (chosenKey !== key) {
+    setChosenKey(key);
+    if (failedKeys.includes(key)) setFailedKeys(failedKeys.filter((failedKey) => failedKey !== key));
+  }
+
   const next = [settings, ...levelsAt(size).map((level) => level.settings)]
     .find((wanted) => !find(keyOf(wanted)) && !failedKeys.includes(keyOf(wanted)));
   const nextKey = next && keyOf(next);
@@ -137,5 +144,7 @@ export function useNumberedPicture(source: RasterImage | null, { paletteSize, sm
     busy: Boolean(source) && !failed && shown?.key !== key,
     failed,
     levels,
+    /** Levels that couldn't be drawn at this size, so there is nothing to count. */
+    failedLevels: levelsAt(size).filter((level) => failedKeys.includes(keyOf(level.settings))).map(({ level }) => level),
   };
 }

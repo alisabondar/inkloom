@@ -221,6 +221,8 @@ function numberedPlan({ colors, tubes, areas, size, onePage }: { colors: Palette
     ...(colors.length > 2 ? [{ title: 'middle', from: third, to: twoThirds, tip: 'Let the light colors dry first.' }] : []),
     { title: 'dark', from: colors.length > 2 ? twoThirds : third, to: colors.length, tip: 'Rest your hand on a clean sheet of paper so you don’t smudge the rest.' },
   ].filter(({ from, to }) => to > from);
+  // There are no colors to count until the picture has been split.
+  const toMix = colors.length > 1 ? `all ${colors.length} colors` : colors.length === 1 ? 'the color' : 'the colors';
 
   return {
     materials: [`${size}″ canvas`, ...tubes, 'Transfer paper', 'Small brushes (sizes 0, 2 and 4)', 'Palette for mixing', 'Water cup and cloth'],
@@ -238,7 +240,7 @@ function numberedPlan({ colors, tubes, areas, size, onePage }: { colors: Palette
           : 'Lay transfer paper on the canvas and the template on top. Trace every outline and number.',
         minutes: roundMinutes((canvas * 2) / 9),
       },
-      { title: 'Mix the paints', detail: `Mix all ${colors.length} colors from the key. Compare a dab of each with its swatch, and mix enough for two coats.`, minutes: roundMinutes(colors.length * MINUTES_PER_COLOR) },
+      { title: 'Mix the paints', detail: `Mix ${toMix} from the key. Compare a dab of each with its swatch, and mix enough for two coats.`, minutes: roundMinutes(colors.length * MINUTES_PER_COLOR) },
       ...groups.map(({ title, from, to, tip }) => {
         const share = colors.slice(from, to).reduce((sum, color) => sum + color.share, 0);
         return {

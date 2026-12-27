@@ -446,7 +446,11 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
   const levelPictures: Partial<Record<Difficulty, string>> = isNumbered
     ? { beginner: numbered.levels.beginner?.closeUp, intermediate: numbered.levels.intermediate?.closeUp, advanced: numbered.levels.advanced?.closeUp }
     : presetThumbs;
-  const areaCount = (level: Difficulty) => (numbered.levels[level] ? plural(numbered.levels[level].areas, 'area') : 'counting…');
+  const areaCount = (level: Difficulty) => {
+    const drawnLevel = numbered.levels[level];
+    if (drawnLevel) return plural(drawnLevel.areas, 'area');
+    return numbered.failedLevels.includes(level) ? 'couldn’t count' : 'counting…';
+  };
   const hasLittleToPaint = areas?.colors.some((color) => color.share >= MOSTLY_ONE_COLOR) ?? false;
 
   return (

@@ -65,6 +65,14 @@ describe('buildProjectPlan', () => {
       expect(rest).toEqual(numbered(16).steps.slice(2));
     });
 
+    it('says how many paints to mix in plain words', () => {
+      const mixing = (count: number) => numbered(count).steps.find((s) => s.title.startsWith('Mix'))?.detail;
+      expect(mixing(16)).toMatch(/^Mix all 16 colors from the key\. /);
+      expect(mixing(1)).toMatch(/^Mix the color from the key\. /);
+      // Before the picture has been split, there are no colors to count.
+      expect(mixing(0)).toMatch(/^Mix the colors from the key\. /);
+    });
+
     it('has only the painting steps it needs', () => {
       expect(numbered(2).steps.map((s) => s.title).filter((title) => title.startsWith('Paint the'))).toEqual(['Paint the light colors', 'Paint the dark colors']);
       expect(numbered(2).steps[3].detail).toContain('number 1.');
