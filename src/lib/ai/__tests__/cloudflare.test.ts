@@ -9,6 +9,9 @@ const busy = () => refused(429, 'Capacity temporarily exceeded, please try again
 const TOO_SLOW = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
 const tooSlow = () => new Promise<never>((_, reject) => setTimeout(() => reject(TOO_SLOW), 10_000));
 
+const KLEIN = 'flux-2-klein-4b';
+const SCHNELL = 'flux-1-schnell';
+
 describe('Cloudflare pictures', () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
@@ -20,45 +23,74 @@ describe('Cloudflare pictures', () => {
   });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
-  /** What came of it, and how many seconds it took. */
+  /** What came of it, which models were asked, and how many seconds it took. */
   const paint = async () => {
     const start = Date.now();
     const done = cloudflareProvider.generate({ prompt: 'a fox' }).then(() => 'painted', (error: Error) => error.message);
     await vi.runAllTimersAsync();
-    return { result: await done, tries: fetchMock.mock.calls.length, seconds: (Date.now() - start) / 1000 };
+    return { result: await done, asked: fetchMock.mock.calls.map(([url]) => String(url).split('/').pop()), seconds: (Date.now() - start) / 1000 };
   };
 
-  it('gives each try 10 seconds', async () => {
+  it('asks FLUX.2 klein for a square picture, with a 10 second limit', async () => {
     const limit = vi.spyOn(AbortSignal, 'timeout');
     fetchMock.mockImplementation(async () => painted());
-    expect(await paint()).toEqual({ result: 'painted', tries: 1, seconds: 0 });
+    expect(await paint()).toEqual({ result: 'painted', asked: [KLEIN], seconds: 0 });
+    const [url, request] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://api.cloudflare.com/client/v4/accounts/account/ai/run/@cf/black-forest-labs/flux-2-klein-4b');
+    expect(Object.fromEntries(request.body)).toEqual({ prompt: 'a fox', width: '1024', height: '1024' });
+    // fetch adds the form's own content type, with its boundary.
+    expect(request.headers).toEqual({ Authorization: 'Bearer token' });
     expect(limit).toHaveBeenCalledWith(10_000);
-    expect(fetchMock.mock.calls[0][1].signal).toBe(limit.mock.results[0].value);
+    expect(request.signal).toBe(limit.mock.results[0].value);
   });
 
-  it('asks again when a try hangs, and after a pause when the service is busy or has a problem', async () => {
-    fetchMock.mockImplementationOnce(tooSlow).mockResolvedValueOnce(painted());
-    expect(await paint()).toEqual({ result: 'painted', tries: 2, seconds: 10 });
-    for (const answer of [busy(), refused(408, 'Request timeout'), refused(503, 'Overloaded')]) {
+  it('asks FLUX.1 schnell at once when klein is busy, broken or turns the request down', async () => {
+    for (const answer of [busy(), refused(408, 'Request timeout'), refused(503, 'Overloaded'), refused(400, 'Bad input', 5006), refused(410, 'Retired')]) {
       fetchMock.mockReset().mockResolvedValueOnce(answer).mockResolvedValueOnce(painted());
-      expect(await paint()).toEqual({ result: 'painted', tries: 2, seconds: 2 });
+      expect(await paint()).toEqual({ result: 'painted', asked: [KLEIN, SCHNELL], seconds: 0 });
     }
+    const [, request] = fetchMock.mock.calls[1];
+    expect(JSON.parse(request.body)).toEqual({ prompt: 'a fox', steps: 8 });
+    expect(request.headers).toEqual({ Authorization: 'Bearer token', 'Content-Type': 'application/json' });
   });
 
-  it('stops asking after a minute, and says why', async () => {
+  it('asks schnell when klein hangs', async () => {
+    fetchMock.mockImplementationOnce(tooSlow).mockResolvedValueOnce(painted());
+    expect(await paint()).toEqual({ result: 'painted', asked: [KLEIN, SCHNELL], seconds: 10 });
+  });
+
+  it('pauses when both are busy, then starts again with klein', async () => {
+    fetchMock.mockResolvedValueOnce(busy()).mockResolvedValueOnce(busy()).mockResolvedValueOnce(painted());
+    expect(await paint()).toEqual({ result: 'painted', asked: [KLEIN, SCHNELL, KLEIN], seconds: 2 });
+  });
+
+  it('asks only the busy model again when the other turned the request down', async () => {
+    fetchMock.mockResolvedValueOnce(refused(400, 'Bad input', 5006)).mockResolvedValueOnce(busy()).mockResolvedValueOnce(painted());
+    expect(await paint()).toEqual({ result: 'painted', asked: [KLEIN, SCHNELL, SCHNELL], seconds: 2 });
+  });
+
+  it('stops asking after about a minute, and says why', async () => {
     fetchMock.mockImplementation(tooSlow);
-    expect(await paint()).toEqual({ result: 'Cloudflare Workers AI failed: no answer within 10 seconds', tries: 6, seconds: 60 });
-    fetchMock.mockReset().mockImplementation(async () => busy());
     const { result, seconds } = await paint();
-    expect(result).toContain('Capacity temporarily exceeded');
-    expect(seconds).toBeLessThanOrEqual(62);
+    expect(result).toBe('Cloudflare Workers AI failed: flux-2-klein-4b: no answer within 10 seconds; flux-1-schnell: no answer within 10 seconds');
+    expect(seconds).toBeGreaterThanOrEqual(60);
+    expect(seconds).toBeLessThanOrEqual(70);
+    fetchMock.mockReset().mockImplementation(async () => busy());
+    const allBusy = await paint();
+    expect(allBusy.result).toContain('Capacity temporarily exceeded');
+    expect(allBusy.seconds).toBeLessThanOrEqual(62);
   });
 
-  it('does not repeat a request that would be refused again', async () => {
+  it('gives up at once when the account itself is refused, since both models share it', async () => {
     // 3036: the day's free allowance is used up.
-    for (const [status, code] of [[400, 5006], [401, 10000], [429, 3036]]) {
+    for (const [status, code] of [[401, 10000], [429, 3036]]) {
       fetchMock.mockReset().mockImplementation(async () => refused(status, 'No', code));
-      expect(await paint(), String(code)).toEqual({ result: 'Cloudflare Workers AI failed: No', tries: 1, seconds: 0 });
+      expect(await paint(), String(code)).toEqual({ result: 'Cloudflare Workers AI failed: flux-2-klein-4b: No', asked: [KLEIN], seconds: 0 });
     }
+  });
+
+  it('gives up when both models turn the request down', async () => {
+    fetchMock.mockImplementation(async () => refused(400, 'Bad input', 5006));
+    expect(await paint()).toEqual({ result: 'Cloudflare Workers AI failed: flux-2-klein-4b: Bad input; flux-1-schnell: Bad input', asked: [KLEIN, SCHNELL], seconds: 0 });
   });
 });

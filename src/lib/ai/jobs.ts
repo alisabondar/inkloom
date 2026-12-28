@@ -20,12 +20,12 @@ const EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': '
 
 // Runs one generation job in the background (after the Server Action has responded). Uses the admin
 // client because no user request is attached; the row was created by its owner under RLS.
-export async function runGeneration(generation: Pick<GenerationRow, 'id' | 'owner_id' | 'prompt'>, seed?: number) {
+export async function runGeneration(generation: Pick<GenerationRow, 'id' | 'owner_id' | 'prompt'>) {
   const admin = getAdminClient();
   await admin.from('generations').update({ status: 'running' }).eq('id', generation.id);
 
   try {
-    const { provider, image } = await generateImage({ prompt: generation.prompt, seed });
+    const { provider, image } = await generateImage({ prompt: generation.prompt });
     const extension = EXTENSIONS[image.contentType] ?? 'png';
     const path = `${generation.owner_id}/concepts/${generation.id}.${extension}`;
 

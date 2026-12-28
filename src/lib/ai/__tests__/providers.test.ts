@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
-import { generateImage, getProviderOrder, type ImageProvider } from '../providers';
+import { generateImage, type ImageProvider } from '../providers';
 import { buildConceptPrompt, VARIATION_HINTS } from '../prompt';
 import { checkGenerationQuota } from '../jobs';
 
@@ -11,23 +11,22 @@ function provider(id: ImageProvider['id'], configured: boolean, generate: ImageP
 }
 
 describe('provider selection', () => {
-  it('puts the configured primary first and drops unconfigured providers', () => {
-    const pixazo = provider('pixazo', true);
-    const cloudflare = provider('cloudflare', true);
-    expect(getProviderOrder([pixazo, cloudflare], 'cloudflare').map((p) => p.id)).toEqual(['cloudflare', 'pixazo']);
-    expect(getProviderOrder([pixazo, provider('cloudflare', false)], 'cloudflare').map((p) => p.id)).toEqual(['pixazo']);
+  it('skips services without keys', async () => {
+    const without = provider('first', false, vi.fn());
+    await expect(generateImage({ prompt: 'p' }, [without, provider('second', true)])).resolves.toEqual({ provider: 'second', image });
+    expect(without.generate).not.toHaveBeenCalled();
   });
 
   it('falls back to the next provider when the primary fails', async () => {
-    const failing = provider('pixazo', true, vi.fn().mockRejectedValue(new Error('balance is insufficient')));
-    const working = provider('cloudflare', true);
-    await expect(generateImage({ prompt: 'p' }, [failing, working])).resolves.toEqual({ provider: 'cloudflare', image });
+    const failing = provider('first', true, vi.fn().mockRejectedValue(new Error('balance is insufficient')));
+    const working = provider('second', true);
+    await expect(generateImage({ prompt: 'p' }, [failing, working])).resolves.toEqual({ provider: 'second', image });
   });
 
   it('reports every failure when all providers fail', async () => {
-    const a = provider('pixazo', true, vi.fn().mockRejectedValue(new Error('A down')));
-    const b = provider('cloudflare', true, vi.fn().mockRejectedValue(new Error('B down')));
-    await expect(generateImage({ prompt: 'p' }, [a, b])).rejects.toThrow(/pixazo: A down \| cloudflare: B down/);
+    const a = provider('first', true, vi.fn().mockRejectedValue(new Error('A down')));
+    const b = provider('second', true, vi.fn().mockRejectedValue(new Error('B down')));
+    await expect(generateImage({ prompt: 'p' }, [a, b])).rejects.toThrow(/first: A down \| second: B down/);
   });
 
   it('explains when no provider is configured', async () => {

@@ -34,9 +34,9 @@ describe('runGeneration', () => {
     generateImage.mockResolvedValue({ provider: 'cloudflare', image: { bytes: new Uint8Array([1]), contentType: 'image/jpeg' } });
     upload.mockResolvedValue({ error: null });
 
-    await runGeneration(generation, 42);
+    await runGeneration(generation);
 
-    expect(generateImage).toHaveBeenCalledWith({ prompt: 'a fox', seed: 42 });
+    expect(generateImage).toHaveBeenCalledWith({ prompt: 'a fox' });
     expect(upload).toHaveBeenCalledWith('user-1/concepts/gen-1.jpg', expect.any(Uint8Array), expect.objectContaining({ contentType: 'image/jpeg' }));
     expect(updates[0]).toEqual({ status: 'running' });
     expect(updates[1]).toMatchObject({ status: 'succeeded', provider: 'cloudflare', result_path: 'user-1/concepts/gen-1.jpg' });

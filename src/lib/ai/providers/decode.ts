@@ -9,11 +9,3 @@ export function decodeBase64Image(value: string): GeneratedImage {
   if (bytes.byteLength < MIN_IMAGE_BYTES) throw new Error(`Image data too small (${bytes.byteLength} bytes)`);
   return { bytes, contentType };
 }
-
-export async function downloadImage(url: string): Promise<GeneratedImage> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Image download failed: ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength < MIN_IMAGE_BYTES) throw new Error(`Image URL returned ${bytes.byteLength} bytes`);
-  return { bytes, contentType: response.headers.get('content-type') || 'image/png' };
-}

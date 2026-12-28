@@ -81,7 +81,7 @@ export async function startConceptsAction(_prev: StartConceptsState, formData: F
   if (error || !data?.length) return { error: 'Could not start generating' };
 
   // Runs after the response is sent; the page follows each job through /api/generations/[id].
-  after(() => Promise.all(data.map((generation, index) => runGeneration(generation, 1000 + index * 7919))));
+  after(() => Promise.all(data.map((generation) => runGeneration(generation))));
 
   return { ok: true, batchId, generationIds: data.map((g) => g.id) };
 }
