@@ -33,7 +33,7 @@ The full [Privacy page](https://inkloom.vercel.app/privacy) and [Terms](https://
 - **Photos are cleaned first.** The place, time and camera details saved inside a photo are removed before it's stored.
 - **The AI sees only your idea and style.** Your name, email and photos are never sent to it.
 - **No ads, analytics or tracking.** The only cookies keep you signed in and count a guest's hourly limit.
-- **Your data is yours.** Export it or delete your account in Settings. Guests can't delete their own work yet, and it isn't removed automatically.
+- **Your data is yours.** Export it or delete your account in Settings. Guest accounts and everything in them are deleted about 30 days after the last visit.
 - **AI pictures are labeled** in the gallery, in My projects and on template pages.
 
 Running your own copy? `node --env-file=.env.local scripts/clean-stored-photos.mjs` counts the photos stored before cleaning was added. Add `--apply` to clean them, which can't be undone.
@@ -85,6 +85,7 @@ flowchart LR
 - **Photos lose their hidden details.** Uploads are redrawn from their pixels with sharp, so anything not copied across is gone. A photo that can't be redrawn is refused, not stored as it was.
 - **Sessions are refreshed before render.** `src/proxy.ts` refreshes an expiring access token before the page renders, so Server Components always see a valid session.
 - **Guests are real, separate users.** The guest button creates an anonymous Supabase account, so the same Row Level Security that protects members keeps guests apart. The hourly allowance follows the browser as well as the account, so starting a new guest session doesn't reset it. Server Actions refuse publishing, account deletion, and email, password, profile and avatar changes for guests.
+- **Old guests are deleted by their last visit, not their age.** Each visit renews a guest's 30-day sign-in, so once 30 days pass without one, nobody can open that work again. A daily job then deletes the files first and the account second, so a failure never leaves files with no owner. It checks each guest again just before deleting, and never touches members.
 - **Local work without email loops.** `DEV_AUTH_BYPASS` signs every request in as a real, confirmed Supabase user, so Row Level Security still applies. It is ignored in production.
 
 ## Quality
@@ -149,7 +150,10 @@ Optional guest demo (shows a **Try it as a guest** button on sign-in and create)
 GUEST_DEMO=true
 GUEST_RATE_LIMIT_PER_HOUR=8            # AI concepts per guest visitor (each browser) per hour
 GUEST_TOTAL_RATE_LIMIT_PER_HOUR=80     # AI concepts for all guests together per hour
+CRON_SECRET=a-long-random-string       # lets Vercel run the daily guest cleanup
 ```
+
+On Vercel, `vercel.json` calls `/api/cron/old-guests` once a day. It refuses to run until `CRON_SECRET` is set (16 or more letters and numbers, for example from `openssl rand -hex 32`), and a new value only takes effect on the next deployment. Elsewhere, call that address daily yourself with the header `Authorization: Bearer <CRON_SECRET>`.
 
 If you ran an earlier version with a shared guest account, keep `DEMO_USER_EMAIL` set until you've deleted that account in Supabase: it signs out any sessions still open on it. `DEMO_USER_PASSWORD` is no longer used.
 

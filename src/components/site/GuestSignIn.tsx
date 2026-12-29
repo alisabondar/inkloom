@@ -4,7 +4,7 @@ import { Button } from '@/components/studio';
 import { isDemoEnabled } from '@/lib/supabase/demo';
 
 /** "Try it as a guest": shown only when the guest demo is on. */
-export function GuestSignIn({ next = '/create', note = 'No sign-up needed. Your work is private, and you lose access to it when you sign out.' }: { next?: string; note?: string }) {
+export function GuestSignIn({ next = '/create', note = 'No sign-up needed. Your work is private, and you lose access to it when you sign out. We delete it 30 days after your last visit.' }: { next?: string; note?: string }) {
   if (!isDemoEnabled()) return null;
   return (
     <form action={guestSignInAction} style={{ marginTop: 14 }}>

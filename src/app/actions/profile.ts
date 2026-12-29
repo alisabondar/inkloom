@@ -7,6 +7,7 @@ import { getAdminClient, signStoragePath } from '@/lib/supabase/admin';
 import { clearSessionCookies, createAuthClient, requireUser, setSessionCookies } from '@/lib/supabase/server';
 import { UNREADABLE_PHOTO, avatarSchema, changePasswordSchema, profileSchema, type ActionState } from '@/lib/validation';
 import type { ProfileRow, TemplateRow } from '@/lib/db/types';
+import { removeUserFiles } from '@/lib/supabase/storage';
 import { GUEST_LOCKED, isDemoUser } from '@/lib/supabase/demo';
 
 export async function updateProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -93,23 +94,16 @@ export async function exportDataAction() {
   };
 }
 
-async function removeFolder(supabase: Awaited<ReturnType<typeof requireUser>>['supabase'], bucket: string, folder: string) {
-  const { data: entries } = await supabase.storage.from(bucket).list(folder, { limit: 1000 });
-  for (const entry of entries ?? []) {
-    const path = `${folder}/${entry.name}`;
-    // Folders have no id in Storage listings.
-    if (entry.id) await supabase.storage.from(bucket).remove([path]);
-    else await removeFolder(supabase, bucket, path);
-  }
-}
-
 export async function deleteAccountAction() {
   const { supabase, user } = await requireUser();
   // Deleting the account deletes its generations, which the guests' hourly limit counts.
   if (isDemoUser(user)) return { error: GUEST_LOCKED };
 
-  await removeFolder(supabase, 'avatars', user.id);
-  await removeFolder(supabase, 'templates', user.id);
+  try {
+    await removeUserFiles(supabase, user.id);
+  } catch {
+    return { error: 'Could not delete the account' };
+  }
 
   // Deleting the Auth user cascades to the profile, templates, and generations.
   const { error } = await getAdminClient().auth.admin.deleteUser(user.id);

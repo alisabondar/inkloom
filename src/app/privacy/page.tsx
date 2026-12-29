@@ -46,7 +46,7 @@ export default function PrivacyPage() {
       <h2>How long we keep it, and how to delete it</h2>
       <ul>
         <li><strong>With an account:</strong> we keep your work until you delete it. Deleting a template doesn’t delete the idea, concepts or photo behind it. Deleting your account does, along with everything else you’ve saved.</li>
-        <li><strong>As a guest:</strong> you lose access when you sign out, but your work stays stored, because we don’t delete guest accounts automatically yet. To have it deleted, contact us before you sign out.</li>
+        <li><strong>As a guest:</strong> you lose access when you sign out. We automatically delete your guest account and everything in it about 30 days after your last visit. To have it deleted sooner, contact us before you sign out.</li>
       </ul>
       <p>
         In <Link href="/settings" className={styles.link}>Settings</Link> you can correct your details, download your data or delete
