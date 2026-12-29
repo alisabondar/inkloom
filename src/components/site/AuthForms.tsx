@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/studio';
 import { requestPasswordResetAction, setNewPasswordAction, signInAction, signUpAction } from '@/app/actions/auth';
+import { Agreement } from './Agreement';
 import { Field, FormStatus } from './FormBits';
 import { useFormAction } from './useFormAction';
 import styles from '@/app/pages.module.css';
@@ -38,6 +39,7 @@ export function SignUpForm({ next }: { next: string }) {
           <Field label="Username" name="username" autoComplete="username" optional state={state} />
           <Field label="Password" name="password" type="password" autoComplete="new-password" minLength={8} hint="At least 8 characters" required state={state} />
           <Button type="submit" disabled={pending}>{pending ? 'Creating account…' : 'Create account'}</Button>
+          <Agreement by="creating an account" />
         </>
       )}
     </form>

@@ -48,6 +48,13 @@ describe('Workspace', () => {
     expect(s).toMatchObject({ detail: 0.8, valueSteps: 4, gridSize: 0, layers: { lines: true, values: true, grid: false } });
   });
 
+  it('says when the picture is AI-generated, and not for their own photo', () => {
+    const { rerender } = render(<Workspace template={template} isOwner />);
+    expect(screen.getByText(/AI-generated/)).toBeInTheDocument();
+    rerender(<Workspace template={{ ...template, concept_path: 'u/concepts/upload-1.png' }} isOwner />);
+    expect(screen.queryByText(/AI-generated/)).toBeNull();
+  });
+
   it('toggles layers and shows the grid overlay', () => {
     render(<Workspace template={template} isOwner />);
     const lines = screen.getByRole('button', { name: /line art/i });

@@ -15,6 +15,16 @@
 .link { color: var(--studio-teal); font-weight: 600; }
 .cardTitle { font-family: var(--studio-font-display); font-size: var(--studio-title-md); margin: 0 0 4px; font-variation-settings: 'SOFT' 100; }
 
+.agreement { margin: 8px 0 0; font-size: var(--studio-text-sm); color: var(--studio-muted); }
+
+/* Terms and Privacy: long text, so a comfortable line length. */
+.reading { max-width: 800px; margin: 0 auto; padding: 32px 16px; }
+.legal { padding: 8px clamp(0px, 2vw, 20px); font-size: var(--studio-text-lg); line-height: 1.6; overflow-wrap: break-word; }
+.legal h2 { font-family: var(--studio-font-display); font-size: var(--studio-title-md); line-height: 1.2; margin: 30px 0 8px; font-variation-settings: 'SOFT' 100; }
+.legal p { margin: 0 0 12px; }
+.legal ul { margin: 0 0 12px; padding-left: 22px; list-style: disc; }
+.legal li { margin-bottom: 6px; }
+
 .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 26px; align-items: start; }
 .settings > * { min-width: 0; }
 .danger { border-top: 1px dashed var(--studio-rule); padding-top: 14px; margin-top: 6px; }

@@ -16,9 +16,9 @@ const POLL_MS = 2000;
 const DIFFICULTIES: Difficulty[] = ['beginner', 'intermediate', 'advanced'];
 const finished = (c: Concept) => c.status === 'succeeded' || c.status === 'failed';
 
-export interface ConceptsStageProps { ids: string[]; idea: string; medium: Medium | null; title: string; pollMs?: number }
+export interface ConceptsStageProps { ids: string[]; idea: string; medium: Medium | null; title: string; pollMs?: number; /** The concept is their own photo, not an AI picture. */ fromPhoto?: boolean }
 
-export function ConceptsStage({ ids, idea, medium, title, pollMs = POLL_MS }: ConceptsStageProps) {
+export function ConceptsStage({ ids, idea, medium, title, pollMs = POLL_MS, fromPhoto = false }: ConceptsStageProps) {
   const [concepts, setConcepts] = useState<Concept[]>(() => ids.map((id) => ({ id, status: 'queued', error: null, imageUrl: null })));
   const [signedOut, setSignedOut] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -140,6 +140,7 @@ export function ConceptsStage({ ids, idea, medium, title, pollMs = POLL_MS }: Co
               </li>
             ))}
           </ul>
+          {ready > 0 && !fromPhoto && <p className={styles.notice}>These pictures are AI-generated, so look closely before you pick one.</p>}
           {selected && <SavePanel key={selected.id} generationId={selected.id} defaultTitle={title || idea.slice(0, 120)} />}
         </div>
       </div>

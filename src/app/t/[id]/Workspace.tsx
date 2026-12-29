@@ -13,6 +13,7 @@ import { copyText, shoppingListText, shoppingPalette, type ShoppingColor } from 
 import { COLOR_OPTIONS, LEVELS, MOSTLY_ONE_COLOR, SMALLEST_AREAS } from '@/lib/paintByNumber';
 import { mixKey, tubesToBuy } from '@/lib/paintByNumber/mixes';
 import { NUMBER_POINTS, onePage, sheetNumbers } from '@/lib/paintByNumber/numbers';
+import { isAiPicture } from '@/lib/db/pictures';
 import type { TemplateCard } from '@/lib/db/queries';
 import type { WorkspaceLayer } from '@/lib/db/types';
 import type { ActionState } from '@/lib/validation';
@@ -459,7 +460,7 @@ export function Workspace({ template, isOwner, isGuest = false }: WorkspaceProps
         <header className={styles.top}>
           <div className={styles.crumbs}>
             <Link href={isOwner ? '/projects' : '/gallery'}>{isOwner ? 'My projects' : 'Gallery'}</Link> / <b>{template.title}</b>{' '}
-            <em>{mediumLabel} · {isCustom ? 'custom' : presetLabel.toLowerCase()}</em>
+            <em>{mediumLabel} · {isAiPicture(template.concept_path) && 'AI-generated · '}{isCustom ? 'custom' : presetLabel.toLowerCase()}</em>
             {!isOwner && template.makerUsername && <span className={styles.maker}> by @{template.makerUsername}</span>}
           </div>
           <Tabs id="workspace" label="Workspace view" tabs={VIEWS} value={view} onChange={setView} />

@@ -19,6 +19,14 @@ test('an idea from the home page asks a signed-out visitor to sign in, then come
   await expect(page.getByRole('link', { name: 'Sign in', exact: true }).last()).toHaveAttribute('href', '/signin?next=%2Fcreate%3Fidea%3DA%2Bfox%2Bin%2Ba%2Bteacup');
 });
 
+test('the terms and privacy pages open from sign-up and point to each other', async ({ page }) => {
+  await page.goto('/signup');
+  await page.getByRole('main').getByRole('link', { name: 'Terms' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Terms of use' })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Privacy' }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
+});
+
 test('my projects is private: signed-out visitors go to sign in and return afterwards', async ({ page }) => {
   await page.goto('/projects');
   await expect(page).toHaveURL(/\/signin\?next=%2Fprojects|\/signin\?next=\/projects/);

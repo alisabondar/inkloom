@@ -33,10 +33,10 @@ export default async function ConceptsPage({ searchParams }: { searchParams: Sea
   } else {
     const { data } = await supabase
       .from('generations')
-      .select('options')
+      .select('options, provider')
       .in('id', ids)
       .limit(1)
-      .maybeSingle<Pick<GenerationRow, 'options'>>();
+      .maybeSingle<Pick<GenerationRow, 'options' | 'provider'>>();
     const options = data?.options;
     body = (
       <ConceptsStage
@@ -44,6 +44,7 @@ export default async function ConceptsPage({ searchParams }: { searchParams: Sea
         idea={options?.idea ?? ''}
         medium={options?.medium ?? null}
         title={options?.title ?? ''}
+        fromPhoto={data?.provider === 'upload'}
       />
     );
   }

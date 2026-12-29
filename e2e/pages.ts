@@ -9,4 +9,6 @@ export const PUBLIC_PAGES = {
   signin: '/signin',
   signup: '/signup',
   create: '/create',
+  terms: '/terms',
+  privacy: '/privacy',
 };

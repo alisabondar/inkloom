@@ -39,6 +39,15 @@ describe('ConceptsStage', () => {
     expect(screen.getByText(/you can leave this page/i)).toBeInTheDocument();
   });
 
+  it('says the pictures are AI-generated, unless the concept is their own photo', async () => {
+    mockFetch({ a: { status: 'succeeded', imageUrl: 'https://img/a.png' } });
+    const { rerender } = render(<ConceptsStage ids={['a']} idea="Fox" medium="pencil" title="" pollMs={10_000} />);
+    await screen.findByRole('button', { name: 'Concept 1' });
+    expect(screen.getByText(/these pictures are AI-generated/i)).toBeInTheDocument();
+    rerender(<ConceptsStage ids={['a']} idea="Fox" medium="pencil" title="" pollMs={10_000} fromPhoto />);
+    expect(screen.queryByText(/AI-generated/i)).toBeNull();
+  });
+
   it('polls until all finish, then lets the user pick a concept', async () => {
     let round = 0;
     const fn = vi.fn(async (url: string) => {

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { TemplateCard } from '@/lib/db/queries';
+import { isAiPicture } from '@/lib/db/pictures';
 import { MEDIUMS } from '@/lib/plan';
 import styles from './site.module.css';
 
@@ -18,7 +19,7 @@ export function TemplateGrid({ templates, showPrivacy = false }: { templates: Te
           )}
           <div className={styles.cardTitle}>{template.title}</div>
           <div className={styles.cardMeta}>
-            <span>{[template.makerUsername && `@${template.makerUsername}`, mediumLabel(template.medium), template.difficulty].filter(Boolean).join(' · ')}</span>
+            <span>{[template.makerUsername && `@${template.makerUsername}`, mediumLabel(template.medium), template.difficulty, isAiPicture(template.concept_path) && 'AI-generated'].filter(Boolean).join(' · ')}</span>
             {showPrivacy && !template.is_public && <span className={styles.privateTag}>private</span>}
           </div>
         </Link>
