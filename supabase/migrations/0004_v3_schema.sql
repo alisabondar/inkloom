@@ -132,7 +132,8 @@ grant select on public.public_profiles to anon, authenticated;
 -- ---------------------------------------------------------------- storage
 insert into storage.buckets (id, name, public)
 values ('avatars', 'avatars', false), ('templates', 'templates', false)
-on conflict (id) do nothing;
+-- Earlier versions made "templates" public, which let anyone with a link open a private picture.
+on conflict (id) do update set public = false;
 
 -- Users may write only under a folder named with their own id: "<uid>/...".
 drop policy if exists "studio_own_folder_insert" on storage.objects;

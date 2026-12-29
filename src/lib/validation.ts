@@ -152,8 +152,9 @@ export const saveTemplateSchema = object({
 });
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
+export const UNREADABLE_PHOTO = 'We couldn’t read that photo. Try saving it as a JPG or PNG';
 
-export const avatarSchema = object({ avatar: imageFile({ maxBytes: 5 * 1024 * 1024, label: 'Avatar' }) });
+export const avatarSchema = object({ avatar: imageFile({ maxBytes: 5 * 1024 * 1024, types: PHOTO_TYPES, label: 'Avatar' }) });
 
 export const referencePhotoSchema = object({
   photo: imageFile({ maxBytes: 8 * 1024 * 1024, types: PHOTO_TYPES, label: 'Photo' }),

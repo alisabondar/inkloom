@@ -2,9 +2,10 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { cleanPhoto } from '@/lib/photos';
 import { getAdminClient, signStoragePath } from '@/lib/supabase/admin';
 import { clearSessionCookies, createAuthClient, requireUser, setSessionCookies } from '@/lib/supabase/server';
-import { avatarSchema, changePasswordSchema, profileSchema, type ActionState } from '@/lib/validation';
+import { UNREADABLE_PHOTO, avatarSchema, changePasswordSchema, profileSchema, type ActionState } from '@/lib/validation';
 import type { ProfileRow, TemplateRow } from '@/lib/db/types';
 import { GUEST_LOCKED, isDemoUser } from '@/lib/supabase/demo';
 
@@ -39,11 +40,12 @@ export async function uploadAvatarAction(_prev: ActionState, formData: FormData)
 
   const { supabase, user } = await requireUser();
   if (isDemoUser(user)) return { error: GUEST_LOCKED };
-  const extension = file.type.split('/')[1]?.replace(/[^a-z0-9]/g, '') || 'png';
-  const path = `${user.id}/avatar-${Date.now()}.${extension}`;
+  const photo = await cleanPhoto(new Uint8Array(await file.arrayBuffer()));
+  if (!photo) return { fieldErrors: { avatar: UNREADABLE_PHOTO } };
+  const path = `${user.id}/avatar-${Date.now()}.${photo.extension}`;
 
   // Uploaded with the user's session, so the storage policy limits it to their own folder.
-  const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: true });
+  const { error: uploadError } = await supabase.storage.from('avatars').upload(path, photo.bytes, { contentType: photo.type, upsert: true });
   if (uploadError) return { error: 'Upload failed' };
 
   const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', user.id);

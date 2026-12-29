@@ -6,6 +6,7 @@ import { changePasswordAction, deleteAccountAction, exportDataAction, updateProf
 import { Field, FormStatus } from '@/components/site/FormBits';
 import { useFormAction } from '@/components/site/useFormAction';
 import { MEDIUMS } from '@/lib/plan';
+import { PHOTO_TYPES } from '@/lib/validation';
 import type { CurrentProfile } from '@/lib/db/queries';
 import styles from '../pages.module.css';
 
@@ -35,7 +36,7 @@ export function AvatarForm({ profile }: { profile: CurrentProfile }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {profile.avatarUrl ? <img src={profile.avatarUrl} alt="Your avatar" className={styles.avatarPreview} /> : <div className={styles.avatarPreview} aria-hidden="true">{(profile.first_name || profile.username || '?').charAt(0).toUpperCase()}</div>}
         <div className={styles.grow}>
-          <Field label="New avatar" name="avatar" type="file" accept="image/*" hint="An image up to 5 MB" required state={state} />
+          <Field label="New avatar" name="avatar" type="file" accept={PHOTO_TYPES.join(',')} hint="JPG, PNG, WebP or GIF, up to 5 MB" required state={state} />
         </div>
       </div>
       <Button type="submit" variant="paper" disabled={pending}>{pending ? 'Uploading…' : 'Upload avatar'}</Button>

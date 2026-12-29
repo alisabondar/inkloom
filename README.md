@@ -25,6 +25,19 @@ Inkloom is a template studio for artists. Describe an idea (or upload a referenc
 - **Guest demo:** visitors can try it without signing up. Each one gets a private temporary account, so guests never see each other's work. Guests can't publish to the gallery or change profile details, and they lose access to their work when they sign out.
 - **Look:** paper, washi tape and hand-written notes, from the [Studio Table design system](#design-system).
 
+## Privacy
+
+The full [Privacy page](https://inkloom.vercel.app/privacy) and [Terms](https://inkloom.vercel.app/terms) are on the site. In short:
+
+- **Private by default.** Other people can't open your templates or concepts unless you make a template public. Pictures sit in private storage and open through links that expire after an hour.
+- **Photos are cleaned first.** The place, time and camera details saved inside a photo are removed before it's stored.
+- **The AI sees only your idea and style.** Your name, email and photos are never sent to it.
+- **No ads, analytics or tracking.** The only cookies keep you signed in and count a guest's hourly limit.
+- **Your data is yours.** Export it or delete your account in Settings. Guests can't delete their own work yet, and it isn't removed automatically.
+- **AI pictures are labeled** in the gallery, in My projects and on template pages.
+
+Running your own copy? `node --env-file=.env.local scripts/clean-stored-photos.mjs` counts the photos stored before cleaning was added. Add `--apply` to clean them, which can't be undone.
+
 ## Design system
 
 **[See it live → inkloom.vercel.app/studio](https://inkloom.vercel.app/studio)**
@@ -69,6 +82,7 @@ flowchart LR
 - **Storage is fenced per user.** Bucket policies only allow writes inside a folder named with the user's id. Concept images are served through short-lived signed URLs.
 - **The rate limit lives in the database.** It counts the user's generations from the last hour, so it holds across serverless instances without Redis. Reference photos make no AI call, so they don't count.
 - **Photos are stored once.** An uploaded photo is named by its SHA-256 content hash, so uploading it again reuses the stored file.
+- **Photos lose their hidden details.** Uploads are redrawn from their pixels with sharp, so anything not copied across is gone. A photo that can't be redrawn is refused, not stored as it was.
 - **Sessions are refreshed before render.** `src/proxy.ts` refreshes an expiring access token before the page renders, so Server Components always see a valid session.
 - **Guests are real, separate users.** The guest button creates an anonymous Supabase account, so the same Row Level Security that protects members keeps guests apart. The hourly allowance follows the browser as well as the account, so starting a new guest session doesn't reset it. Server Actions refuse publishing, account deletion, and email, password, profile and avatar changes for guests.
 - **Local work without email loops.** `DEV_AUTH_BYPASS` signs every request in as a real, confirmed Supabase user, so Row Level Security still applies. It is ignored in production.
@@ -166,7 +180,7 @@ Run `supabase/migrations/0004_v3_schema.sql` in the SQL Editor. It creates:
 - `profiles`: one per Auth user, created automatically by a trigger on sign-up
 - `templates`: owned by a profile, with the workspace `settings` (jsonb) and `is_public`
 - `generations`: background image jobs (`queued` → `running` → `succeeded` / `failed`)
-- the `avatars` and `templates` storage buckets, with policies that only let users write inside their own folder
+- the private `avatars` and `templates` storage buckets, with policies that only let users write inside their own folder
 - Row Level Security: owners have full access to their rows, and anyone can read public templates
 
 In **Authentication → URL Configuration**, add `http://localhost:3000/auth/callback` (and your production URL) to the redirect URLs. Confirmation and reset emails work with Supabase's default templates. If you switch the templates to `{{ .TokenHash }}` links pointing at `/auth/callback?token_hash={{ .TokenHash }}&type=…`, the callback verifies those too.
@@ -201,7 +215,7 @@ src/
     validation.ts      Server Action input validators
   proxy.ts             refreshes expired sessions before pages render
 e2e/                   Playwright smoke tests
-scripts/               demo recorder, V2 user migration
+scripts/               demo recorder, V2 user migration, stored photo cleanup
 supabase/migrations/   schema and Row Level Security
 docs/history/          design plans and audits from earlier versions
 ```
